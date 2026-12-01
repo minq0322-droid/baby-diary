@@ -394,3 +394,39 @@ html[data-look='modern'] .feed-text {
   max-width: 568px;
   margin: 0 auto;
 }
+
+/* 2026-12-01: 새로 생긴 장 표시 */
+.feed-new { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--news); vertical-align: 1px; }
+
+/* 2026-12-01: 피드에서 연 댓글 창. 일기 화면(.diary) 밖이라 그 규칙이 닿지 않아 창이 화면 아래에 숨어 있었다. */
+.feed-screen .diary-sheet-layer .sheet {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: 600px;
+  max-height: 80dvh;
+  margin: 0 auto;
+  overflow: auto;
+  padding: 10px 22px calc(24px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  color: var(--text);
+  transform: none;
+  animation: diary-sheet-in 240ms var(--ease);
+}
+.feed-screen .diary-sheet-layer .sheet-head {
+  margin-bottom: 8px;
+}
+.feed-screen .comment-form {
+  display: flex;
+  gap: 8px;
+  padding: 0 4px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+@media (min-width: 700px) {
+  .feed-screen .diary-sheet-layer .sheet {
+    width: min(480px, calc(100% - 32px));
+    border-radius: 24px;
+  }
+}

@@ -44,6 +44,12 @@ describe('push message', () => {
     expect(pushMessage(event({ kind: 'like', actor: '아빠' }), '2026-12-01')).toMatchObject({ title: '아빠', body: '❤️ 조이 페이지를 좋아해요' });
   });
 
+  it('words a memory from a year ago for everyone', () => {
+    const memory = pushMessage(event({ kind: 'memory', date: '2025-12-01', text: '첫 이유식' }), '2026-12-01');
+    expect(memory).toMatchObject({ title: '1년 전 오늘', body: '조이: 첫 이유식', tag: 'memory' });
+    expect(pushMessage(event({ kind: 'memory', hasDrawing: true }), '2026-12-01')?.body).toBe('조이의 그림 한 장');
+  });
+
   it('shortens long lines', () => {
     expect(preview('가'.repeat(80))).toHaveLength(60);
   });

@@ -18,6 +18,7 @@ import { useScene } from './useScene';
 import { useLook } from '../../lib/look';
 import { ModernHome } from './ModernHome';
 import '../../styles/home.css';
+import { useHasNews } from '../archive/useNews';
 
 type HomeProps = Parameters<typeof SceneHome>[0];
 
@@ -42,6 +43,7 @@ function SceneHome({
   onSettings: () => void;
 }) {
   const scene = useRef<HTMLElement>(null);
+  const news = useHasNews(snapshot, store.getCurrentMemberId());
   const dark = useDarkMode();
   const [preferences, changePreferences] = useHomePreferences();
   const fadeCleanup = useRef<() => void>(() => {});
@@ -125,7 +127,12 @@ function SceneHome({
             { label: '설정', icon: 'settings', action: onSettings },
           ] as const
         ).map((item) => (
-          <button key={item.label} onClick={item.action}>
+          <button
+            key={item.label}
+            className={news && item.label === '기록' ? 'has-news' : undefined}
+            aria-label={news && item.label === '기록' ? '기록, 새 소식 있음' : item.label}
+            onClick={item.action}
+          >
             <Icon name={item.icon} />
             <span>{item.label}</span>
           </button>

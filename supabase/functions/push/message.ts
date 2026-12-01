@@ -4,7 +4,7 @@
 
 export type PushEvent = {
   id: number;
-  kind: 'page' | 'comment' | 'like';
+  kind: 'page' | 'comment' | 'like' | 'memory';
   pageId: string;
   actor: string;
   actorId: string;
@@ -54,6 +54,17 @@ export function pushMessage(event: PushEvent, today: string): PushPayload | null
   if (event.kind === 'page') {
     const body = pageBody(event, page);
     return body ? { ...base, body } : null;
+  }
+  if (event.kind === 'memory') {
+    // 2026-12-01: 1년 전 오늘 — 제목은 보낸 사람 대신 「1년 전 오늘」.
+    const who = event.child ?? '아이';
+    const line = preview(event.text);
+    const body = line
+      ? `${who}: ${line}`
+      : event.photoCount > 0
+        ? `${who}의 사진 ${event.photoCount}장`
+        : `${who}의 그림 한 장`;
+    return { ...base, title: '1년 전 오늘', tag: 'memory', body };
   }
   if (event.kind === 'comment') {
     const line = preview(event.comment ?? '');

@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon';
 import { ProfilePortrait } from './ProfilePortrait';
 import { ProfilePhotoSheet } from './ProfilePhotoSheet';
 import { writtenDays } from './history';
+import { useHasNews } from '../archive/useNews';
 
 // 2026-11-14 (작가): 모던 테마의 홈 — 그림 풍경 대신 단정한 아이 카드. 사진 둘레의 30칸 고리 = 최근 30일 중 쓴 날.
 // 카드를 누르면 오늘 내 페이지, ⋯ 은 프로필 사진 바꾸기(그림 테마의 길게 누르기와 같은 메뉴).
@@ -20,6 +21,7 @@ export function ModernHome({ store, snapshot, openPage, onAll, onCalendar, onSet
   onSettings: () => void;
 }) {
   const [date, setDate] = useState(todayKey);
+  const news = useHasNews(snapshot, store.getCurrentMemberId());
   const [menu, setMenu] = useState<string>();
   const [photo, setPhoto] = useState<string>();
   useEffect(() => {
@@ -95,7 +97,12 @@ export function ModernHome({ store, snapshot, openPage, onAll, onCalendar, onSet
             { label: '설정', icon: 'settings', action: onSettings },
           ] as const
         ).map((item) => (
-          <button key={item.label} aria-label={item.label} onClick={item.action}>
+          <button
+            key={item.label}
+            className={news && item.label === '기록' ? 'has-news' : undefined}
+            aria-label={news && item.label === '기록' ? '기록, 새 소식 있음' : item.label}
+            onClick={item.action}
+          >
             <Icon name={item.icon} />
           </button>
         ))}

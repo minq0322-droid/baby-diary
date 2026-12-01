@@ -2,6 +2,9 @@ import { Icon } from '../../components/Icon';
 import { useState } from 'react';
 import type { Comment, Member, Reaction } from '../../data/types';
 import { DiarySheet } from './DiarySheet';
+import { clockLabel } from '../archive/feed';
+
+// 2026-12-01 (작가): 댓글은 카카오톡처럼 — 내 댓글은 오른쪽 말풍선, 가족 댓글은 이름과 함께 왼쪽, 시간은 작게.
 export function CommentsSheet({ comments, reactions, members, memberId, pageId, readOnly, onComment, onDelete, onReact, onClose }: {
   comments: Comment[];
   reactions: Reaction[];
@@ -28,16 +31,22 @@ export function CommentsSheet({ comments, reactions, members, memberId, pageId, 
     setEditing(false);
   };
   return <DiarySheet title="댓글" onClose={onClose}>
-    {comments.map((comment) => {
-      const member = members.find((item) => item.id === comment.authorId);
-      return <button
-        key={comment.id}
-        className={`diary-comment ${member?.color ?? 'dad'}-writing`}
-        disabled={readOnly || comment.authorId !== memberId}
-        onClick={() => { setSelected(comment); setEditing(false); }}>
-        <span className="comment-author">{member?.displayName ?? '가족'}</span><span>{comment.content}</span>
-      </button>;
-    })}
+    {comments.length > 0 && <div className="comment-thread">
+      {[...comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((comment) => {
+        const member = members.find((item) => item.id === comment.authorId);
+        const mine = comment.authorId === memberId;
+        return <button
+          key={comment.id}
+          className={`diary-comment ${mine ? 'mine' : 'theirs'} ${member?.color ?? 'dad'}-writing`}
+          aria-pressed={selected?.id === comment.id}
+          disabled={readOnly || !mine}
+          onClick={() => { setSelected(comment); setEditing(false); }}>
+          {!mine && <span className="comment-author">{member?.displayName ?? '가족'}</span>}
+          <span className="comment-bubble">{comment.content}</span>
+          <span className="comment-time">{clockLabel(comment.createdAt)}</span>
+        </button>;
+      })}
+    </div>}
     {!comments.length && <p className="diary-hint">첫 댓글을 남겨 보세요</p>}
     {selected && !editing && <div className="comment-actions">
       <button onClick={() => { setText(selected.content); setEditing(true); }}>수정</button>

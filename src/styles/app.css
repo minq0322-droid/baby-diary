@@ -57,17 +57,6 @@ input, textarea, select { color: inherit; }
 .entry:first-child { padding-top: 2px; }
 .entry-text { font-size: 16px; word-break: keep-all; overflow-wrap: anywhere; }
 .entry-button { display: flex; flex-direction: column; gap: 6px; text-align: left; }
-.entry-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--sub); }
-.author { display: inline-flex; align-items: center; gap: 4px; }
-.author i { width: 6px; height: 6px; border-radius: 9px; display: inline-block; }
-.meta-sep { opacity: .5; }
-.reaction-meta, .comment-count { color: var(--sub); }
-.comment { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 2px 12px; padding: 7px 0 7px 10px; border-left: 2px solid var(--mom); text-align: left; width: calc(100% - 12px); }
-.comment-meta { display: flex; align-items: center; gap: 5px; color: var(--sub); font-size: 13px; }
-.comment-meta i { width: 6px; height: 6px; border-radius: 9px; }
-.comment-body { font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.comments-more { margin: 2px 0 4px 12px; min-height: 36px; color: var(--sub); font-size: 13px; }
-.comment-composer { margin: 4px 0 4px 12px; }
 .feed-comment { width: auto; }
 .comment-edit-layer { position: fixed; left: 16px; right: 16px; bottom: calc(82px + env(safe-area-inset-bottom)); z-index: 7; background: var(--card); border-radius: var(--r-card); padding: 12px; box-shadow: var(--shadow); }
 .new-activity, .activity-dot { width: 7px; height: 7px; border-radius: 9px; background: var(--mom); display: inline-block; flex: none; }
@@ -129,11 +118,10 @@ input, textarea, select { color: inherit; }
 .feed-card .entry { animation: none; }
 .feed-card .entry:last-child { border-bottom: 0; }
 .feed-card .entry:first-child { padding-top: 10px; }
-.kid-tag { font-size: 12px; font-weight: 700; }
 
 /* Bottom sheet */
 .scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--bg); border-radius: 24px 24px 0 0; padding: 8px 16px 34px; transform: translateY(105%); transition: transform .35s cubic-bezier(.32,1.25,.5,1); max-height: 78%; overflow-y: auto; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--bg); border-radius: 24px 24px 0 0; padding: 8px 16px 34px; transform: translateY(105%); transition: transform .35s var(--ease); max-height: 78%; overflow-y: auto; }
 .phone.sheet-open .scrim { opacity: 1; pointer-events: auto; }
 .phone.sheet-open .sheet { transform: none; }
 .grab { width: 36px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto 12px; }
@@ -346,8 +334,9 @@ input, textarea, select { color: inherit; }
 .settings-group { margin-bottom: 24px; }
 .settings-group h2 { margin: 0 0 8px 4px; color: var(--sub); font-size: 13px; font-weight: 500; }
 .settings-list { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
-.setting { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 59px; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--line); text-align: left; }
-.setting:last-child { border-bottom: 0; }
+/* 2026-12-01: 구분선은 글자 시작선부터(HOUSE §10-3). */
+.setting { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; gap: 12px; padding: 11px 16px; background-image: linear-gradient(var(--line), var(--line)); background-position: right bottom; background-size: calc(100% - 16px) 1px; background-repeat: no-repeat; text-align: left; }
+.setting:last-child { background-image: none; }
 .setting > span:nth-child(2) { flex: 1; }
 .setting small { display: block; margin-top: 2px; color: var(--sub); font-size: 12px; }
 .setting input[type="file"] { max-width: 120px; font-size: 11px; }
@@ -562,3 +551,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .setting-switch:disabled { opacity: .6; }
 .settings-note { margin: 0; padding: 14px 16px; border-radius: 20px; background: var(--field); color: var(--text); font-size: 13px; line-height: 1.6; word-break: keep-all; }
 .settings-note + .settings-note { margin-top: 8px; }
+
+/* 2026-12-01: 기록 아이콘의 새 소식 점(인스타그램 활동 점). 홈·아래 탭 공통. */
+.has-news { position: relative; }
+.has-news::before { content: ""; position: absolute; top: 6px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--news); box-shadow: 0 0 0 2px var(--surface); }
+
+/* 2026-12-01: 처음 저장 뒤 한 번 묻는 알림 시트 */
+.push-invite { display: grid; gap: 8px; }
+.push-invite p { margin: 0 0 8px; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.push-invite p[role="alert"] { color: var(--sub); font-size: 13px; }
+.push-invite .secondary-btn { width: 100%; }

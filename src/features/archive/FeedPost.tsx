@@ -10,12 +10,14 @@ const DOUBLE_TAP_MS = 280;
 
 // 2026-11-15 (작가): 인스타그램 게시물처럼 — 글쓴이 줄 → 화면 폭 가득 종이 → 하트·댓글 줄 → 댓글 한 줄.
 // 종이를 한 번 누르면 그 장이 열리고, 두 번 톡 하면 하트(켜기만 한다).
-export function FeedPost({ page, child, store, tags, members, liked, hearts, comments, onOpen, onHeart, onComments, onDelete }: {
+export function FeedPost({ page, child, store, tags, members, fresh, liked, hearts, comments, onOpen, onHeart, onComments, onDelete }: {
   page: Page;
   child: Child;
   store: DataStore;
   tags: Tag[];
   members: Member[];
+  /** 2026-12-01: 지난번에 본 뒤 다른 가족이 새로 남긴 장(또는 새 댓글). */
+  fresh?: boolean;
   liked: boolean;
   hearts: number;
   comments: Comment[];
@@ -62,6 +64,7 @@ export function FeedPost({ page, child, store, tags, members, liked, hearts, com
         <span className="feed-who">
           <b>{child.name}</b>
           <small>
+            {fresh && <i className="feed-new" aria-label="새 소식" />}
             {parent}의 페이지{page.createdAt && ` · ${clockLabel(page.createdAt)}`}
           </small>
         </span>

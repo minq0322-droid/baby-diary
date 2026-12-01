@@ -106,7 +106,7 @@ export function SettingsScreen({ store, snapshot }: Props) {
           onClick={() => setColorOpen(true)}
         >
           <span>
-            페이지 색 적용<small>전체 또는 아이별로 고르기</small>
+            페이지 색
           </span>
           <span className="colors">
             {snapshot.children.map((child) => (
@@ -138,7 +138,7 @@ export function SettingsScreen({ store, snapshot }: Props) {
           onClick={() => setBadgesOpen(true)}
         >
           <span>
-            배지 편집<small>추가 · 이름 변경 · 순서 · 숨기기</small>
+            배지 편집<small>{snapshot.tags.filter((tag) => !tag.hidden).length}개 사용 중</small>
           </span>
           <Icon name="arrow" />
         </button>
@@ -155,7 +155,7 @@ export function SettingsScreen({ store, snapshot }: Props) {
           ))}
         </div>
         {look === 'modern' ? (
-          <p className="scene-settings-hint">모던 테마에서는 도화지가 테마 색으로 고정돼요. 고른 페이지 색은 그대로 남아 있어 그림 테마로 돌아가면 다시 보여요.</p>
+          <p className="scene-settings-hint">모던 테마는 도화지 색이 고정돼요. 고른 페이지 색은 그림 테마에서 다시 보여요.</p>
         ) : <>
         <div className="settings-list setting-theme">
           {(['system', 'light', 'dark'] as const).map((value) => (

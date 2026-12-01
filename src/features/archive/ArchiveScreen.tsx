@@ -12,13 +12,14 @@ import { Toast } from '../../components/Toast';
 import { SearchPill } from './SearchPill';
 import { FeedPost } from './FeedPost';
 import { feedOrder, groupByDay, yearAgoPage } from './feed';
+import { freshPageIds, markSeen, readSeen } from '../../lib/news';
 import '../../styles/feed.css';
 
 const STEP = 20;
 const UNDO_MS = 5000;
 // 장을 열었다가 돌아오면 같은 자리에서 이어 보도록 화면 밖에 기억해 둔다.
 // 화면 밖 장은 높이를 어림하므로(content-visibility) 연 장을 기준으로 되찾는다.
-const memory = { y: 0, limit: STEP, filter: '', restore: false, anchor: '', top: 0 };
+const memory = { y: 0, limit: STEP, filter: '', restore: false, anchor: '', top: 0, since: '' };
 
 // 2026-11-15 (작가): 기록 = 인스타그램식 피드(카드·목록 전환 대신). 1년 전 오늘은 Pieceful 참고.
 export function ArchiveScreen({ snapshot, store, openPage, onBack }: {
@@ -35,6 +36,11 @@ export function ArchiveScreen({ snapshot, store, openPage, onBack }: {
   const [filter, setFilter] = useState(restoring ? memory.filter : '');
   const [limit, setLimit] = useState(restoring ? memory.limit : STEP);
   const [commentsFor, setCommentsFor] = useState<string>();
+  // 2026-12-01: 지난번에 본 뒤 새로 생긴 장은 점으로 표시하고, 들어오면 「봤음」으로 적는다.
+  // 장을 열었다 돌아와도 같은 점을 보이도록 처음 기준 시각을 기억한다.
+  const [since] = useState(() => (restoring ? memory.since : readSeen()));
+  memory.since = since;
+  useEffect(() => markSeen(), []);
   const sentinel = useRef<HTMLDivElement>(null);
   const memberId = store.getCurrentMemberId();
   const me = noteAuthor(memberId, snapshot.members);
@@ -66,6 +72,7 @@ export function ArchiveScreen({ snapshot, store, openPage, onBack }: {
   const needle = query.trim().toLocaleLowerCase();
   const all = feedOrder(needle ? ofChild.filter((page) => page.text.toLocaleLowerCase().includes(needle)) : ofChild);
   const days = groupByDay(all.slice(0, limit));
+  const fresh = freshPageIds(snapshot.pages, snapshot.comments, memberId, since);
   const memoryPage = needle ? undefined : yearAgoPage(ofChild, todayKey());
   const memoryChild = memoryPage && children.find((child) => child.id === memoryPage.childId);
   const more = limit < all.length;
@@ -209,6 +216,7 @@ export function ArchiveScreen({ snapshot, store, openPage, onBack }: {
                 store={store}
                 tags={snapshot.tags}
                 members={snapshot.members}
+                fresh={fresh.has(page.id)}
                 liked={reactions.some((item) => item.memberId === memberId)}
                 hearts={reactions.length}
                 comments={snapshot.comments.filter((item) => item.pageId === page.id)}

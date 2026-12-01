@@ -16,6 +16,7 @@ import { preparePage } from '../../lib/stroke';
 import { basePageId, newSheetId, sheetsFor } from '../../lib/pageId';
 import { BadgeSheet } from './BadgeSheet';
 import { CommentsSheet } from './CommentsSheet';
+import { saveState } from './saveState';
 import { DiarySheet } from './DiarySheet';
 import { ParentFace } from './ParentFace';
 import { DrawingArea } from './DrawingArea';
@@ -208,6 +209,12 @@ export function PageScreen({
     page,
     baseUpdatedAt: storedAt.current,
     active: dirty && ownPage && !store.readOnly && !loading && !leaving,
+  });
+  const saving = saveState({
+    dirty,
+    draft: draftSave.status,
+    sync: store.syncState,
+    everSaved: initial.saved || autoSaved,
   });
   const discardDraft = () => {
     draftSave.settle();
@@ -472,9 +479,9 @@ export function PageScreen({
               ＋ 한 장 더
             </button>
           )}
-          {ownPage && !store.readOnly && (dirty ? draftSave.status !== 'idle' : autoSaved) && (
-            <span className={'draft-state ' + (dirty ? draftSave.status : 'saved')} role={dirty && draftSave.status === 'failed' ? 'alert' : 'status'}>
-              {!dirty ? '저장됨' : draftSave.status === 'saved' ? '저장하는 중' : '임시 저장 실패 · 저장을 눌러 주세요'}
+          {ownPage && !store.readOnly && saving && (
+            <span className={'draft-state ' + saving.kind} role={saving.kind === 'failed' ? 'alert' : 'status'}>
+              {saving.text}
             </span>
           )}
         </div>

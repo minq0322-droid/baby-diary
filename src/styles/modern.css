@@ -3,72 +3,18 @@
  * html[data-look="modern"] 일 때만 적용. 도화지(--paper)는 테마 색으로 고정, 글꼴은 Pretendard.
  * 저장된 페이지 색·손글씨 글꼴 설정은 그대로 두고(그림 테마로 돌아가면 다시 보임) 보이는 모습만 바꾼다.
  */
-html[data-look='modern'] {
-  --bg: #f6f6f7;
-  --card: #ffffff;
-  --surface: #ffffff;
-  --field: #eeeef0;
-  --text: #121214;
-  --sub: #6c6c74;
-  --line: #e3e3e7;
-  --primary: #121214;
-  --on-primary: #ffffff;
-  --shadow: 0 1px 2px rgba(18, 18, 20, 0.04), 0 6px 20px rgba(18, 18, 20, 0.06);
-  --scrim: rgba(18, 18, 20, 0.32);
-  --page: #e9e9ec;
-  --paper: #ffffff;
-  --paper-ink: #141416;
-  --r-card: 20px;
-  --modern-glass: rgba(255, 255, 255, 0.78);
-}
-@media (prefers-color-scheme: dark) {
-  html[data-look='modern']:not([data-theme='light']) {
-    --bg: #0e0e10;
-    --card: #1a1a1d;
-    --surface: #1a1a1d;
-    --field: #26262a;
-    --text: #f2f2f4;
-    --sub: #9d9da6;
-    --line: #2d2d32;
-    --primary: #f2f2f4;
-    --on-primary: #0e0e10;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --scrim: rgba(0, 0, 0, 0.6);
-    --page: #050506;
-    --paper: #161618;
-    --paper-ink: #ececef;
-    --modern-glass: rgba(26, 26, 29, 0.82);
-  }
-}
-html[data-look='modern'][data-theme='dark'] {
-  --bg: #0e0e10;
-  --card: #1a1a1d;
-  --surface: #1a1a1d;
-  --field: #26262a;
-  --text: #f2f2f4;
-  --sub: #9d9da6;
-  --line: #2d2d32;
-  --primary: #f2f2f4;
-  --on-primary: #0e0e10;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --scrim: rgba(0, 0, 0, 0.6);
-  --page: #050506;
-  --paper: #161618;
-  --paper-ink: #ececef;
-  --modern-glass: rgba(26, 26, 29, 0.82);
-}
 html[data-look='modern'] body {
   background: var(--bg);
 }
 
 /* ---- 일기장: 손글씨 → Pretendard, 손그림 타원 → 알약 ---- */
 html[data-look='modern'] .diary {
-  font: 500 17px/1.6 Pretendard, -apple-system, system-ui, sans-serif;
+  font: 500 17px/1.6 var(--font-ui);
   letter-spacing: -0.01em;
 }
 html[data-look='modern'] .dad-writing,
 html[data-look='modern'] .mom-writing {
-  font-family: Pretendard, -apple-system, system-ui, sans-serif;
+  font-family: var(--font-ui);
 }
 html[data-look='modern'] .diary-date span {
   font-weight: 700;
@@ -96,7 +42,7 @@ html[data-look='modern'] .parent-pages button {
   min-height: 36px;
   padding: 0 14px;
   border-radius: 18px;
-  font: 600 14px/1 Pretendard, system-ui, sans-serif;
+  font: 600 14px/1 var(--font-ui);
   opacity: 0.55;
 }
 html[data-look='modern'] .parent-pages button[aria-pressed='true'] {
@@ -105,10 +51,10 @@ html[data-look='modern'] .parent-pages button[aria-pressed='true'] {
 }
 html[data-look='modern'] .page-sheets button,
 html[data-look='modern'] .page-sheets .add-sheet-button {
-  font: 600 14px/1 Pretendard, system-ui, sans-serif;
+  font: 600 14px/1 var(--font-ui);
 }
 html[data-look='modern'] .tray {
-  font-family: Pretendard, system-ui, sans-serif;
+  font-family: var(--font-ui);
 }
 html[data-look='modern'] .tray button {
   font-size: 12px;
@@ -210,7 +156,7 @@ html[data-look='modern'] .tray button {
   border-radius: 12px;
   background: var(--field);
   color: var(--sub);
-  font: 600 12px/1.2 Pretendard, system-ui, sans-serif;
+  font: 600 12px/1.2 var(--font-ui);
   font-style: normal;
   text-align: center;
 }

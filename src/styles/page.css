@@ -420,18 +420,52 @@
   outline-color: var(--page-ink);
 }
 
+/* 2026-12-01: 카카오톡식 말풍선 댓글 */
+.comment-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0 12px;
+}
 .diary-comment {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   width: 100%;
-  padding: 13px 0 !important;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+  padding: 0 !important;
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.diary-comment.mine {
+  align-items: flex-end;
+}
+.comment-bubble {
+  max-width: 80%;
+  padding: 8px 14px;
+  border-radius: 18px 18px 18px 6px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  text-align: left;
+}
+.diary-comment.mine .comment-bubble {
+  border-radius: 18px 18px 6px 18px;
+  background: color-mix(in srgb, currentColor 17%, transparent);
+}
+.diary-comment[aria-pressed='true'] .comment-bubble {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.diary-comment:disabled {
+  opacity: 1;
+}
+.comment-time {
+  font: 500 11px/1 var(--font-ui);
+  opacity: 0.55;
+}
 
 .comment-author {
+  padding-inline-start: 4px;
   opacity: 0.65;
   font-size: 15px;
 }
@@ -662,7 +696,7 @@
   opacity: 0.7;
   white-space: nowrap;
 }
-.diary .page-sheets .draft-state.saved::before {
+.diary .page-sheets .draft-state::before {
   content: '';
   display: inline-block;
   width: 6px;
@@ -671,6 +705,17 @@
   border-radius: 50%;
   background: currentColor;
   vertical-align: 1px;
+}
+/* 2026-12-01: 상태마다 점 — 저장됨 채움 · 저장 중 빈 원 · 연결 끊김 붉은 점 */
+.diary .page-sheets .draft-state.saving::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.diary .page-sheets .draft-state.offline {
+  opacity: 1;
+}
+.diary .page-sheets .draft-state.offline::before {
+  background: var(--news);
 }
 .diary .page-sheets .draft-state.failed {
   opacity: 1;

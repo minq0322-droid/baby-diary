@@ -2,29 +2,20 @@
 // 켜기는 꼭 버튼을 눌러서 한다(아이폰은 누름 없이 권한을 물을 수 없다).
 import { useEffect, useState } from 'react';
 import type { DataStore } from '../../data/DataStore';
-import type { SupabaseStore } from '../../data/supabaseStore';
 import {
   DEFAULT_PUSH_PREFS,
   currentSubscription,
   pushSupport,
   readPushEnv,
-  subscribeThisDevice,
   type PushPrefs,
 } from '../../lib/push';
-
-type PushStore = Pick<
-  SupabaseStore,
-  'pushPublicKey' | 'savePushSubscription' | 'getPushPrefs' | 'deletePushSubscription'
->;
-
-function hasPush(store: DataStore): store is DataStore & PushStore {
-  return 'savePushSubscription' in store;
-}
+import { enablePush, hasPush, type PushStore } from '../push/pushStore';
 
 const KINDS: { key: keyof PushPrefs; label: string; example: string }[] = [
   { key: 'newPages', label: '새 글', example: '엄마 · 조이 페이지에 새 글' },
   { key: 'comments', label: '댓글', example: '아빠 · 조이 페이지에 댓글' },
   { key: 'likes', label: '좋아요', example: '엄마 · 조이 페이지를 좋아해요' },
+  { key: 'memories', label: '1년 전 오늘', example: '아침 8시 반, 1년 전 같은 날의 기록' },
 ];
 
 const HINTS = {
@@ -112,9 +103,7 @@ function PushSettings({ store }: { store: PushStore }) {
 
   const turnOn = () =>
     run(async () => {
-      const subscription = await subscribeThisDevice(await store.pushPublicKey());
-      await store.savePushSubscription(subscription, prefs);
-      setEndpoint(subscription.endpoint);
+      setEndpoint(await enablePush(store, prefs));
     });
 
   const turnOff = () =>

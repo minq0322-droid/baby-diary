@@ -20,6 +20,8 @@
   --shadow: 0 1px 2px rgba(30,31,36,.04), 0 8px 24px rgba(30,31,36,.06);
   --scrim: rgba(43,41,37,.28);
   --page: #EFEBE5;
+  --news: #E5484D; /* 2026-12-01 새 소식 점 */
+  --font-ui: Pretendard, -apple-system, system-ui, sans-serif;
 
   --t-vax-bg: #E6EEFA; --t-vax: #3D5C8C;
   --t-fever-bg: #FBE6E4; --t-fever: #9A3E36;
@@ -37,7 +39,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #262638; --card: #31314A; --surface: #31314A; --field: #3B3B57; --text: #F1F0F7; --sub: #A9A8BE; --line: #46465F; --primary: #F1F0F7; --on-primary: #262638;
+    --bg: #262638; --card: #35354F; --surface: #35354F; --field: #3B3B57; --text: #F1F0F7; --sub: #A9A8BE; --line: #46465F; --primary: #F1F0F7; --on-primary: #262638;
     --kid1: #F49A80; --kid1-soft: #3A2620; --kid2: #6CC6B4; --kid2-soft: #1E322D;
     --dad: #8AA6E3; --mom: #E39BB3;
     --shadow: 0 1px 2px rgba(0,0,0,.3); --scrim: rgba(0,0,0,.5); --page: #0F0E0D;
@@ -50,7 +52,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #262638; --card: #31314A; --surface: #31314A; --field: #3B3B57; --text: #F1F0F7; --sub: #A9A8BE; --line: #46465F; --primary: #F1F0F7; --on-primary: #262638;
+  --bg: #262638; --card: #35354F; --surface: #35354F; --field: #3B3B57; --text: #F1F0F7; --sub: #A9A8BE; --line: #46465F; --primary: #F1F0F7; --on-primary: #262638;
   --kid1: #F49A80; --kid1-soft: #3A2620; --kid2: #6CC6B4; --kid2-soft: #1E322D;
   --dad: #8AA6E3; --mom: #E39BB3;
   --shadow: 0 1px 2px rgba(0,0,0,.3); --scrim: rgba(0,0,0,.5); --page: #0F0E0D;
@@ -59,4 +61,60 @@
   --t-growth-bg: #26331D; --t-growth: #B8D99A; --t-food-bg: #36291F; --t-food: #E2BC9D;
   --t-sleep-bg: #2A2640; --t-sleep: #C4B8EC; --t-med-bg: #372434; --t-med: #E2B0D8;
   --t-prenatal-bg: #3A2A1E; --t-prenatal: #EDC3A0;
+}
+
+/* 2026-12-01: 모던 테마 색(modern.css 에서 옮김). 다크는 붙은 면끼리 밝기 차 1.25:1 이상(HOUSE 2026-11-10). */
+html[data-look='modern'] {
+  --bg: #f6f6f7;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --field: #eeeef0;
+  --text: #121214;
+  --sub: #6c6c74;
+  --line: #e3e3e7;
+  --primary: #121214;
+  --on-primary: #ffffff;
+  --shadow: 0 1px 2px rgba(18, 18, 20, 0.04), 0 6px 20px rgba(18, 18, 20, 0.06);
+  --scrim: rgba(18, 18, 20, 0.32);
+  --page: #e9e9ec;
+  --paper: #ffffff;
+  --paper-ink: #141416;
+  --r-card: 20px;
+  --modern-glass: rgba(255, 255, 255, 0.78);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-look='modern']:not([data-theme='light']) {
+    --bg: #0e0e10;
+    --card: #26262b;
+    --surface: #26262b;
+    --field: #303036;
+    --text: #f2f2f4;
+    --sub: #9d9da6;
+    --line: #3a3a40;
+    --primary: #f2f2f4;
+    --on-primary: #0e0e10;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --scrim: rgba(0, 0, 0, 0.6);
+    --page: #050506;
+    --paper: #161618;
+    --paper-ink: #ececef;
+    --modern-glass: rgba(38, 38, 43, 0.82);
+  }
+}
+html[data-look='modern'][data-theme='dark'] {
+  --bg: #0e0e10;
+  --card: #26262b;
+  --surface: #26262b;
+  --field: #303036;
+  --text: #f2f2f4;
+  --sub: #9d9da6;
+  --line: #3a3a40;
+  --primary: #f2f2f4;
+  --on-primary: #0e0e10;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --page: #050506;
+  --paper: #161618;
+  --paper-ink: #ececef;
+  --modern-glass: rgba(38, 38, 43, 0.82);
 }

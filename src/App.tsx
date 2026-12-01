@@ -14,6 +14,8 @@ import { MemberPicker } from './features/auth/MemberPicker';
 import { SyncBanner } from './components/SyncBanner';
 import { parsePageId } from './lib/pageId';
 import { useOpenFromNotification } from './features/push/useOpenFromNotification';
+import { useHasNews } from './features/archive/useNews';
+import { PushInvite } from './features/push/PushInvite';
 
 type Screen =
   | { kind: 'shell'; tab: Tab }
@@ -45,6 +47,7 @@ export default function App({
   // 기록(피드)에서 연 장은 기록으로 돌아간다.
   const back = useRef<Tab>('홈');
   useMemberFonts(snapshot.members, store);
+  const news = useHasNews(snapshot, store.getCurrentMemberId());
   useOpenFromNotification((pageId, comments) => {
     const target = parsePageId(pageId);
     if (!target) return;
@@ -180,10 +183,12 @@ export default function App({
       {tab !== '홈' && (
         <BottomNav
           tab={tab}
+          news={news}
           onChange={(nextTab) => setScreen({ kind: 'shell', tab: nextTab })}
         />
       )}
       <Toast message="저장했어요" visible={savedToast} />
+      <PushInvite store={store} members={snapshot.members} trigger={savedToast} />
     </div>
   );
 }

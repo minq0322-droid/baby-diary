@@ -1,9 +1,9 @@
 // 2026-12-01 (작가): 이 기기에서 새 글·댓글·좋아요 푸시 알림 받기.
 // 아이폰은 「홈 화면에 추가」한 앱에서만 웹 푸시를 받을 수 있다(iOS 16.4 이상).
 
-export type PushPrefs = { newPages: boolean; comments: boolean; likes: boolean };
+export type PushPrefs = { newPages: boolean; comments: boolean; likes: boolean; memories: boolean };
 
-export const DEFAULT_PUSH_PREFS: PushPrefs = { newPages: true, comments: true, likes: true };
+export const DEFAULT_PUSH_PREFS: PushPrefs = { newPages: true, comments: true, likes: true, memories: true };
 
 /** What the 알림 section can offer on this device. */
 export type PushSupport = 'ready' | 'unsupported' | 'install' | 'denied';

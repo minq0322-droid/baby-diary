@@ -512,14 +512,17 @@ export class SupabaseStore extends LegacyAdapter implements DataStore {
       p_new_pages: prefs.newPages,
       p_comments: prefs.comments,
       p_likes: prefs.likes,
+      p_memories: prefs.memories,
     });
     if (error) throw error;
   }
   async getPushPrefs(endpoint: string): Promise<PushPrefs | null> {
     const { data, error } = await this.client.rpc('get_push_subscription', { p_endpoint: endpoint });
     if (error) throw error;
-    const row = (data as { new_pages: boolean; comments: boolean; likes: boolean }[] | null)?.[0];
-    return row ? { newPages: row.new_pages, comments: row.comments, likes: row.likes } : null;
+    const row = (data as { new_pages: boolean; comments: boolean; likes: boolean; memories: boolean }[] | null)?.[0];
+    return row
+      ? { newPages: row.new_pages, comments: row.comments, likes: row.likes, memories: row.memories }
+      : null;
   }
   async deletePushSubscription(endpoint: string): Promise<void> {
     const { error } = await this.client.rpc('delete_push_subscription', { p_endpoint: endpoint });
