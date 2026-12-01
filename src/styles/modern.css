@@ -1,13 +1,13 @@
 /*
  * 2026-11-14 (작가): 모던 테마 — 그림 컨셉이 아닌 깔끔하고 모던한 느낌. 모던 낮 / 모던 밤.
- * html[data-look="modern"] 일 때만 적용. 도화지(--paper)는 테마 색으로 고정, 글꼴은 Pretendard.
+ * html[data-look="modern"] 일 때만 적용. 도화지(--paper)는 테마 색으로 고정, 글꼴은 시스템 글꼴(--font-ui, 2026-12-01).
  * 저장된 페이지 색·손글씨 글꼴 설정은 그대로 두고(그림 테마로 돌아가면 다시 보임) 보이는 모습만 바꾼다.
  */
 html[data-look='modern'] body {
   background: var(--bg);
 }
 
-/* ---- 일기장: 손글씨 → Pretendard, 손그림 타원 → 알약 ---- */
+/* ---- 일기장: 손글씨 → 시스템 글꼴, 손그림 타원 → 알약 ---- */
 html[data-look='modern'] .diary {
   font: 500 17px/1.6 var(--font-ui);
   letter-spacing: -0.01em;

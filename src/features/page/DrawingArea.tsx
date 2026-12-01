@@ -8,6 +8,10 @@ import { useDarkMode } from '../../lib/usePageColorStyle';
 import { useLook } from '../../lib/look';
 import { paintStroke } from './strokes';
 import { PhotoFrame } from './PhotoFrame';
+import { PhotoCarousel } from '../../components/PhotoCarousel';
+
+// 2026-12-01 (작가): 사진은 여러 장을 한 번에 고를 수 있다(인스타그램처럼 최대 10장).
+const MAX_PHOTOS_AT_ONCE = 10;
 import {
   clampView,
   clearDrawing,
@@ -179,9 +183,25 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
     gesture.current = undefined;
     if (!pointers.current.size) setGesturing(false);
   };
+  // 2026-12-01 (작가): 모던 화면은 사진을 테이프 모양으로 붙이지 않고 화면 폭 가득 넘겨 본다.
+  const carousel = look === 'modern' && page.photos.length > 0;
+  const hideCanvas = carousel && !page.drawing.length && !editing && !stroking;
   return (
-    <div className={`art${drawing && editing ? ' drawing' : ''}${!stroking && !page.drawing.length && !page.photos.length ? ' empty' : ''}`}>
-      <div ref={box} className="art-box"
+    <div className={`art${drawing && editing ? ' drawing' : ''}${!stroking && !page.drawing.length && (carousel || !page.photos.length) ? ' empty' : ''}${carousel ? ' has-carousel' : ''}`}>
+      {carousel && (
+        <PhotoCarousel
+          photos={page.photos}
+          store={store}
+          label={`사진 ${page.photos.length}장`}
+          onRemove={editing ? (id) => onChange({ ...latestPage.current, photos: latestPage.current.photos.filter((item) => item.id !== id) }) : undefined}
+        />
+      )}
+      {look === 'modern' && editing && !drawing && (
+        <button type="button" className="carousel-add" onClick={() => file.current?.click()}>
+          ＋ 사진
+        </button>
+      )}
+      <div ref={box} className="art-box" hidden={hideCanvas}
         onWheel={(event) => {
           if (!editing || !drawing || !event.ctrlKey) return;
           event.preventDefault();
@@ -279,7 +299,7 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
                 if (editing) setDrawing(true);
               }
             }} />
-          {page.photos.map(photo => (
+          {!carousel && page.photos.map(photo => (
             <PhotoFrame key={photo.id} store={store} photo={photo}
               editing={editing && drawing} cancelGesture={gesturing}
               onChange={next => onChange({
@@ -378,16 +398,19 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
           </div>
         </div>
       )}
-      <input ref={file} type="file" accept="image/*" hidden onChange={async event => {
-        const photo = event.target.files?.[0];
+      <input ref={file} type="file" accept="image/*" multiple hidden onChange={async event => {
+        const chosen = [...(event.target.files ?? [])].slice(0, MAX_PHOTOS_AT_ONCE);
         event.target.value = '';
-        if (!photo) return;
+        if (!chosen.length) return;
         onBusy(true);
         try {
-          const uploaded = await store.uploadPhoto(await downscalePhoto(photo));
-          if (mounted.current) onChange({ ...latestPage.current, photos: [...latestPage.current.photos, { id: crypto.randomUUID(), src: uploaded.src, x: .2, y: .12, w: .6, rotation: -4 }] });
-        } catch {
-          if (mounted.current) onError('사진을 불러오지 못했어요. 다시 골라 주세요.');
+          // 고른 순서대로, 한꺼번에 올린다. 그림 테마에서는 겹치지 않게 조금씩 비껴 붙인다.
+          const uploaded = await Promise.allSettled(chosen.map(async photo => store.uploadPhoto(await downscalePhoto(photo))));
+          const added = uploaded.flatMap((result, index) => result.status === 'fulfilled'
+            ? [{ id: crypto.randomUUID(), src: result.value.src, x: Math.min(.36, .2 + index * .04), y: Math.min(.4, .12 + index * .05), w: .6, rotation: index % 2 ? 4 : -4 }]
+            : []);
+          if (mounted.current && added.length) onChange({ ...latestPage.current, photos: [...latestPage.current.photos, ...added] });
+          if (mounted.current && added.length < chosen.length) onError(`사진 ${chosen.length - added.length}장을 올리지 못했어요. 다시 골라 주세요.`);
         } finally {
           if (mounted.current) onBusy(false);
         }

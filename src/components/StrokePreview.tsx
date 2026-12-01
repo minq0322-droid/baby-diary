@@ -8,10 +8,13 @@ export function StrokePreview({
   page,
   store,
   className = '',
+  withPhotos = true,
 }: {
   page?: Page;
   store?: DataStore;
   className?: string;
+  /** 2026-12-01: false when the photos are shown in a carousel next to it. */
+  withPhotos?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const dark = useDarkMode();
@@ -20,7 +23,7 @@ export function StrokePreview({
     const canvas = ref.current;
     if (!canvas) return;
     let cancelled = false;
-    const images = (page?.photos ?? []).map((photo) => {
+    const images = (withPhotos ? page?.photos ?? [] : []).map((photo) => {
       const image = new Image();
       return { photo, image };
     });
@@ -89,6 +92,6 @@ export function StrokePreview({
         image.onload = null;
       });
     };
-  }, [page, dark, look, store]);
+  }, [page, dark, look, store, withPhotos]);
   return <canvas className={className} ref={ref} aria-hidden="true" />;
 }

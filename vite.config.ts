@@ -16,28 +16,6 @@ export default defineConfig(({ mode }) => {
       ...(artifact
         ? [
             {
-              name: 'artifact-font',
-              transformIndexHtml(html: string) {
-                const fontFaces = [
-                  ['Pretendard-Regular', '400 500'],
-                  ['Pretendard-SemiBold', '600'],
-                  ['Pretendard-Bold', '700 900'],
-                ].map(([name, weight]) => {
-                  const font = readFileSync(
-                    new URL(
-                      `./node_modules/pretendard/dist/web/static/woff2-subset/${name}.subset.woff2`,
-                      import.meta.url,
-                    ),
-                  ).toString('base64');
-                  return `@font-face{font-family:Pretendard;font-style:normal;font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${font}) format('woff2')}`;
-                }).join('');
-                return html.replace(
-                  /<link\b[^>]*href="https:\/\/cdn\.jsdelivr\.net[^>]*>/,
-                  `<style>${fontFaces}</style>`,
-                );
-              },
-            },
-            {
               name: 'artifact-fragment',
               closeBundle() {
                 const html = readFileSync('dist-artifact/index.html', 'utf8');

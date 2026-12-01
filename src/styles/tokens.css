@@ -21,7 +21,8 @@
   --scrim: rgba(43,41,37,.28);
   --page: #EFEBE5;
   --news: #E5484D; /* 2026-12-01 새 소식 점 */
-  --font-ui: Pretendard, -apple-system, system-ui, sans-serif;
+  /* 2026-12-01 (작가): Pretendard 가 올드해 보여 시스템 글꼴로 — 아이폰 SF·애플 산돌고딕 Neo, 안드로이드 Roboto·Noto Sans KR. */
+  --font-ui: -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
 
   --t-vax-bg: #E6EEFA; --t-vax: #3D5C8C;
   --t-fever-bg: #FBE6E4; --t-fever: #9A3E36;

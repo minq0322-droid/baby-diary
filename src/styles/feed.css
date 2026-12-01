@@ -430,3 +430,9 @@ html[data-look='modern'] .feed-text {
     border-radius: 24px;
   }
 }
+
+/* 2026-12-01: 모던 카드의 사진은 카드 여백 없이 화면 폭 가득(인스타그램). 글은 그 아래 종이에. */
+.feed-carousel { position: relative; margin-bottom: 8px; }
+.feed-carousel .carousel-extra .feed-paper { width: 100%; height: 100%; margin: 0; border-radius: 0; }
+.feed-carousel .carousel-extra .feed-drawing { width: 100%; height: 100%; }
+.feed-paper-text { margin-top: 4px; }
