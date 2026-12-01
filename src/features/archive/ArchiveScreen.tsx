@@ -13,6 +13,9 @@ import { SearchPill } from './SearchPill';
 import { FeedPost } from './FeedPost';
 import { feedOrder, groupByDay, yearAgoPage } from './feed';
 import { freshPageIds, markSeen, readSeen } from '../../lib/news';
+import { useDraftBox } from '../drafts/useDraftBox';
+import { DraftBoxSheet } from '../drafts/DraftBoxSheet';
+import { dropDraft, keepDraft, type BoxItem } from '../drafts/draftBox';
 import '../../styles/feed.css';
 
 const STEP = 20;
@@ -44,6 +47,24 @@ export function ArchiveScreen({ snapshot, store, openPage, onBack }: {
   const sentinel = useRef<HTMLDivElement>(null);
   const memberId = store.getCurrentMemberId();
   const me = noteAuthor(memberId, snapshot.members);
+  // 2026-12-01 (작가): 게시하지 않은 내 장 — 인스타그램의 임시 저장처럼 피드 위에서 이어 쓴다.
+  const box = useDraftBox(store, store.readOnly ? undefined : me);
+  const [boxOpen, setBoxOpen] = useState(false);
+  const [dropped, setDropped] = useState<BoxItem>();
+  const removeDraft = (item: BoxItem) => {
+    setDropped(item);
+    void dropDraft(store, item.page.id).then(box.reload);
+  };
+  const undoDraft = () => {
+    const item = dropped;
+    setDropped(undefined);
+    if (item) void keepDraft(store, item.page, null).catch(() => undefined).then(box.reload);
+  };
+  useEffect(() => {
+    if (!dropped) return;
+    const timer = window.setTimeout(() => setDropped(undefined), UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [dropped]);
   // 2026-11-15 (작가): 카드 삭제. 지운 장은 바로 숨기고 5초 뒤에 서버에서 지운다(그 안에 되돌리기 — HOUSE §4).
   // 되돌릴 때 댓글·하트까지 그대로 남도록, 실제 삭제를 미룬다(서버는 장을 지우면 댓글·하트도 함께 지운다).
   const [gone, setGone] = useState<string>();
@@ -177,6 +198,13 @@ export function ArchiveScreen({ snapshot, store, openPage, onBack }: {
           </button>
         ))}
       </div>
+      {box.items.length > 0 && (
+        <button type="button" className="draft-entry" onClick={() => setBoxOpen(true)}>
+          <span>임시 보관함</span>
+          <b>{box.items.length}</b>
+          <Icon name="arrow" />
+        </button>
+      )}
       {memoryPage && memoryChild && (
         <YearAgo
           label={`1년 전 오늘 · ${memoryChild.name} · ${memoryPage.authorId === 'dad' ? '아빠' : '엄마'}`}
@@ -239,6 +267,20 @@ export function ArchiveScreen({ snapshot, store, openPage, onBack }: {
         </button>
       )}
       <Toast message="한 장을 지웠어요" visible={!!gone} onUndo={undoRemove} />
+      <Toast message="임시 저장을 지웠어요" visible={!!dropped} onUndo={undoDraft} />
+      {boxOpen && (
+        <DraftBoxSheet
+          items={box.items}
+          children={children}
+          store={store}
+          onClose={() => setBoxOpen(false)}
+          onDelete={removeDraft}
+          onOpen={(item) => {
+            setBoxOpen(false);
+            open(item.page.date, item.page.childId, item.page.authorId, item.page.id);
+          }}
+        />
+      )}
       {sheetPage && (
         <CommentsSheet
           comments={snapshot.comments.filter((item) => item.pageId === sheetPage.id)}

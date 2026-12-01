@@ -497,6 +497,40 @@ export class SupabaseStore extends LegacyAdapter implements DataStore {
     return Number(data);
   }
 
+  // 2026-12-01 (작가): 임시 보관함 — 게시 전의 장은 쓴 사람만 보는 page_drafts 에 둔다.
+  async listPageDrafts(): Promise<Page[]> {
+    const { data, error } = await this.client
+      .from('page_drafts')
+      .select('page')
+      .order('updated_at', { ascending: false });
+    if (error) throw error;
+    return (data ?? []).map((row) => row.page as Page);
+  }
+  async loadPageDraft(id: string): Promise<Page | undefined> {
+    const { data, error } = await this.client.from('page_drafts').select('page').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return (data?.page as Page | undefined) ?? undefined;
+  }
+  async savePageDraft(page: Page): Promise<void> {
+    if (!this.membership || !this.status.canWrite) throw new Error('작성자 권한이 필요해요.');
+    if (page.photos.some((photo) => photo.src.startsWith('data:')))
+      throw new Error('사진을 올리는 중이에요. 잠시 뒤 다시 눌러 주세요.');
+    const { error } = await this.client.from('page_drafts').upsert({
+      family_id: this.membership.family_id,
+      id: page.id,
+      author_id: page.authorId,
+      child_id: page.childId,
+      date: page.date,
+      page: preparePage(page),
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw error;
+  }
+  async deletePageDraft(id: string): Promise<void> {
+    const { error } = await this.client.from('page_drafts').delete().eq('id', id);
+    if (error) throw error;
+  }
+
   // 2026-12-01: 푸시 알림 구독 (supabase/functions/push, migrations/20261201000000_push.sql)
   async pushPublicKey(): Promise<string> {
     const response = await fetch(this.namespace + '/functions/v1/push');

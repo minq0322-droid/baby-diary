@@ -39,6 +39,11 @@ export interface DataStore {
   setAllPageColors(color: string, childId?: string): void;
   uploadPhoto(blob: Blob): Promise<{ src: string }>;
   resolvePhotoSrc?(src: string): Promise<string>;
+  /** 2026-12-01 (작가): 임시 보관함 — 게시 전의 내 장. 없으면 이 기기에만 둔다(lib/draft). */
+  listPageDrafts?(): Promise<Page[]>;
+  loadPageDraft?(id: string): Promise<Page | undefined>;
+  savePageDraft?(page: Page): Promise<void>;
+  deletePageDraft?(id: string): Promise<void>;
   /** 2026-12-01: small copy for screens (feed, previews, editor). Falls back to resolvePhotoSrc. */
   resolvePhotoThumb?(src: string): Promise<string>;
   listComments(pageId?: string): Comment[];

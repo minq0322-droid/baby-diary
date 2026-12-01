@@ -1,12 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DataStore } from '../../data/DataStore';
-import type {
-  Child,
-  Comment,
-  Page,
-  Reaction,
-  StoreSnapshot,
-} from '../../data/types';
+import type { Child, Page, StoreSnapshot } from '../../data/types';
 import { Icon } from '../../components/Icon';
 import { ColorPicker } from '../../components/ColorPicker';
 import { addDays, dayCounter, fromKey } from '../../lib/date';
@@ -23,7 +17,8 @@ import { DrawingArea } from './DrawingArea';
 import { writeNote } from './notes';
 import { WritingArea } from './WritingArea';
 import { getSheetAddState } from './sheetAddState';
-import { clearDraft, decideDraft, newestSheetDraft, readDraft, type Draft } from '../../lib/draft';
+import { decideDraft, newestSheetDraft, readDraft, type Draft } from '../../lib/draft';
+import { dropDraft, keepDraft } from '../drafts/draftBox';
 import { useDraftAutosave } from './useDraftAutosave';
 import { DraftBanner } from './DraftBanner';
 import { LeaveSheet } from './LeaveSheet';
@@ -111,12 +106,9 @@ export function PageScreen({
   const baseline = useRef(initial.page);
   // What the last save (or the stored page) looked like before preparePage — 'dirty' compares against this.
   const savedSource = useRef(JSON.stringify(initial.page));
-  const [autoSaved, setAutoSaved] = useState(false);
-  // 2026-11-15 (작가: "저장 안 하고 나가기를 누르면 저장 안 되게"): 자동 저장이 1.2초마다 서버에 쓰므로,
-  // 버리고 나갈 때는 '이번에 연 때'의 모습으로 되돌린다. 연 때 서버에 없던 장이면 지운다.
-  const opened = useRef<Page | null>(initial.stored ? structuredClone(initial.stored) : null);
-  const openedSource = useRef(JSON.stringify(initial.page));
-  const wroteThisVisit = useRef(false);
+  // 2026-12-01 (작가): 「게시」를 눌러야 가족에게 보이고 알림이 간다. 그 전에는 임시 보관함(이 기기 + 서버의 내 칸).
+  const [publishedNow, setPublishedNow] = useState(false);
+  const [kept, setKept] = useState(false);
   const storedAt = useRef<string | null>(initial.stored?.updatedAt ?? null);
   const [loading, setLoading] = useState(initial.loading);
   const [draftNote, setDraftNote] = useState<'restored' | 'conflict' | undefined>(
@@ -132,8 +124,6 @@ export function PageScreen({
         if (active) {
           baseline.current = page;
           savedSource.current = JSON.stringify(page);
-          opened.current = structuredClone(page);
-          openedSource.current = JSON.stringify(page);
           storedAt.current = page.updatedAt;
           const draft = readDraft(page.id);
           const decision = decideDraft(page, draft);
@@ -181,23 +171,15 @@ export function PageScreen({
   const [sheetHint, setSheetHint] = useState('');
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [localComments, setLocalComments] = useState<Comment[]>([]);
-  const [localReactions, setLocalReactions] = useState<Reaction[]>([]);
   const ref = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number }>();
-  const dirty =
-    JSON.stringify(page) !== savedSource.current ||
-    !!localComments.length ||
-    !!localReactions.length;
+  // Edits not yet published (게시).
+  const dirty = JSON.stringify(page) !== savedSource.current;
   useEffect(() => onUnsavedEdits?.(dirty), [dirty, onUnsavedEdits]);
-  // 자동 저장이 끝났어도 이번에 연 뒤 바뀐 것이 있으면 나갈 때 묻는다(저장 안 하고 나가기를 고를 수 있게).
-  const changedThisVisit = dirty || JSON.stringify(page) !== openedSource.current;
-  const comments = initial.saved
-    ? snapshot.comments.filter((item) => item.pageId === page.id)
-    : localComments;
-  const reactions = initial.saved
-    ? snapshot.reactions.filter((item) => item.pageId === page.id)
-    : localReactions;
+  useEffect(() => setKept(false), [page]);
+  // Comments and hearts belong to published pages only (인스타그램처럼 게시물에만).
+  const comments = snapshot.comments.filter((item) => item.pageId === page.id);
+  const reactions = snapshot.reactions.filter((item) => item.pageId === page.id);
   const memberId = store.getCurrentMemberId();
   const hasContent = !!(
     page.text.trim() ||
@@ -212,27 +194,16 @@ export function PageScreen({
   });
   const saving = saveState({
     dirty,
-    draft: draftSave.status,
+    draft: kept ? 'kept' : draftSave.status,
     sync: store.syncState,
-    everSaved: initial.saved || autoSaved,
+    published: currentSaved || publishedNow,
   });
+  /** 버리기: this device's and the server box's copy. The published page (if any) stays as it was. */
   const discardDraft = () => {
     draftSave.settle();
-    clearDraft(page.id);
+    void dropDraft(store, page.id);
     otherDraft.current = null;
     setDraftNote(undefined);
-  };
-  /** 저장 안 하고 나가기: 이번에 연 뒤 자동 저장된 것까지 연 때 모습으로 되돌린다. */
-  const revertVisit = () => {
-    discardDraft();
-    if (!wroteThisVisit.current || store.readOnly) return;
-    try {
-      if (opened.current) store.savePage({ ...opened.current, updatedAt: new Date().toISOString() });
-      else store.deletePage(page.id);
-    } catch {
-      /* 되돌리기에 실패해도 나가기는 막지 않는다 */
-    }
-    wroteThisVisit.current = false;
     onUnsavedEdits?.(false);
   };
   const exitTransform = origin
@@ -292,10 +263,11 @@ export function PageScreen({
       setError('사진을 붙이고 있어요. 잠시 기다려 주세요.');
       return;
     }
-    if (changedThisVisit && ownPage && !store.readOnly) setPending(() => action);
+    if (dirty && ownPage && !store.readOnly) setPending(() => action);
     else action();
   };
-  const persist = () => {
+  /** 게시: the page reaches the family (and their notifications) now; its draft is cleared. */
+  const publish = () => {
     if (!canSave) return undefined;
     try {
       const saved = preparePage({
@@ -303,52 +275,59 @@ export function PageScreen({
         updatedAt: new Date().toISOString(),
       });
       store.savePage(saved);
-      wroteThisVisit.current = true;
-      localComments.forEach((comment) => store.createComment(comment));
-      localReactions.forEach((reaction) =>
-        store.toggleReaction(saved.id, reaction.memberId),
-      );
       baseline.current = saved;
       savedSource.current = JSON.stringify(page);
-      setAutoSaved(true);
+      setPublishedNow(true);
       storedAt.current = saved.updatedAt;
       draftSave.settle();
-      clearDraft(saved.id);
+      void dropDraft(store, saved.id);
       otherDraft.current = null;
       setDraftNote(undefined);
-      setLocalComments([]);
-      setLocalReactions([]);
       onUnsavedEdits?.(false);
       return saved;
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : '저장하지 못했어요. 다시 시도해 주세요.',
+          : '게시하지 못했어요. 다시 시도해 주세요.',
       );
       return undefined;
     }
   };
   const save = () => {
-    const saved = persist();
+    const saved = publish();
     if (saved) exit(() => onSaved(saved.id));
   };
-  // 2026-11-14 (작가: "되살렸어요 말고 그냥 바로 저장시켜"): 그리거나 쓰면 1.2초 뒤 저절로 저장, 앱을 내리면 바로 저장.
-  // 저장 단추는 그대로(저장하고 홈으로). 기기 임시 저장은 저장이 닿기 전의 안전망으로 남는다.
-  const autoSave = useRef(() => {});
-  autoSave.current = () => {
-    if (dirty && canSave && editing && !store.readOnly) persist();
+  /** 임시 저장: keep it in the box (this device + the writer's own server box). Nobody else sees it. */
+  const keep = async (quiet = false) => {
+    if (!dirty || !hasContent || store.readOnly || !ownPage) return true;
+    try {
+      await keepDraft(store, page, storedAt.current);
+      setKept(true);
+      if (!quiet) setSheetHint('임시 보관함에 저장했어요');
+      return true;
+    } catch (reason) {
+      if (!quiet)
+        setError(reason instanceof Error ? reason.message : '임시 저장하지 못했어요. 다시 눌러 주세요.');
+      return false;
+    }
+  };
+  // 2026-12-01 (작가: "자동 저장 횟수를 줄이자"): 이 기기에는 바로바로(useDraftAutosave),
+  // 서버의 내 칸에는 손을 멈추고 30초 뒤와 앱을 내릴 때만 쓴다. 가족에게는 「게시」 때만 보인다.
+  const keepQuietly = useRef(() => {});
+  keepQuietly.current = () => {
+    if (dirty && canSave && editing && !kept) void keep(true);
   };
   useEffect(() => {
     if (!dirty || !canSave || !editing || store.readOnly) return;
-    const timer = window.setTimeout(() => autoSave.current(), 1200);
+    const timer = window.setTimeout(() => keepQuietly.current(), 30_000);
     return () => window.clearTimeout(timer);
   }, [page, dirty, canSave, editing, store.readOnly]);
   useEffect(() => {
     const hidden = () => {
-      if (document.visibilityState === 'hidden') autoSave.current();
+      if (document.visibilityState === 'hidden') keepQuietly.current();
     };
-    const gone = () => autoSave.current();
+    const gone = () => keepQuietly.current();
     document.addEventListener('visibilitychange', hidden);
     window.addEventListener('pagehide', gone);
     return () => {
@@ -356,6 +335,25 @@ export function PageScreen({
       window.removeEventListener('pagehide', gone);
     };
   }, []);
+  // A draft kept on another device (or before this phone dropped it) opens where it was left.
+  useEffect(() => {
+    if (loading || store.readOnly || !store.loadPageDraft || initial.decision !== 'none') return;
+    if (page.authorId !== writer) return;
+    let active = true;
+    void store
+      .loadPageDraft(page.id)
+      .then((draft) => {
+        if (!active || !draft) return;
+        const live = store.getPageById(draft.id);
+        if (live && live.updatedAt > draft.updatedAt) return;
+        setPage((current) => (JSON.stringify(current) === savedSource.current ? structuredClone(draft) : current));
+        setEditing(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
   const sheetAddState = getSheetAddState({
     ownPage,
     readOnly: !!store.readOnly,
@@ -369,8 +367,17 @@ export function PageScreen({
       setSheetHint('이 장을 먼저 써 주세요');
       return;
     }
-    if (sheetAddState === 'save-first' && !persist()) return;
-    onSheet(newSheetId(date, child.id, page.authorId));
+    // 지금 장은 게시하지 않고 임시 보관함에 두고 새 장으로 간다.
+    const next = newSheetId(date, child.id, page.authorId);
+    if (sheetAddState !== 'save-first') {
+      onSheet(next);
+      return;
+    }
+    void keep(true).then((ok) => {
+      if (!ok) return;
+      draftSave.settle();
+      onSheet(next);
+    });
   };
   // 모던 테마: 그림 얼굴 대신 글자, 도화지 색은 테마 색으로 고정이라 색 고르기 없음.
   const look = useLook();
@@ -552,19 +559,31 @@ export function PageScreen({
           </p>
         )}
         <footer className="diary-bottom">
-          <button
-            className="comment-button"
-            aria-label={`댓글 ${comments.length}개`}
-            onClick={() => setSheet('comments')}
-          >
-            <Icon name="speech" /> {comments.length}
-          </button>
+          {editing && ownPage ? (
+            <button
+              className="comment-button keep-button"
+              disabled={!dirty || !canSave || kept}
+              onClick={() => void keep()}
+            >
+              임시 저장
+            </button>
+          ) : currentSaved ? (
+            <button
+              className="comment-button"
+              aria-label={`댓글 ${comments.length}개`}
+              onClick={() => setSheet('comments')}
+            >
+              <Icon name="speech" /> {comments.length}
+            </button>
+          ) : (
+            <span className="comment-button" aria-hidden="true" />
+          )}
           <button
             className="oval"
-            disabled={store.readOnly || !ownPage || (editing && !canSave)}
+            disabled={store.readOnly || !ownPage || (editing && (!canSave || (!dirty && currentSaved)))}
             onClick={editing ? save : () => setEditing(true)}
           >
-            <span>{editing ? '저장' : '수정'}</span>
+            <span>{editing ? '게시' : '수정'}</span>
           </button>
           {editing && ownPage && look !== 'modern' ? (
             <button className="page-palette" aria-label="페이지 색 고르기" onClick={() => setSheet('palette')}>
@@ -591,56 +610,44 @@ export function PageScreen({
           />
         </DiarySheet>
       )}
-      {sheet === 'comments' && (
+      {sheet === 'comments' && currentSaved && (
         <CommentsSheet
           comments={comments}
           reactions={reactions}
           members={snapshot.members}
           memberId={memberId}
           pageId={page.id}
-          readOnly={!!store.readOnly || (!initial.saved && !ownPage)}
+          readOnly={!!store.readOnly}
           onClose={() => setSheet(undefined)}
           onComment={(comment, existing) => {
-            if (initial.saved) {
-              if (existing) store.updateComment(comment);
-              else store.createComment(comment);
-            } else
-              setLocalComments((items) => [
-                ...items.filter((item) => item.id !== comment.id),
-                comment,
-              ]);
+            if (existing) store.updateComment(comment);
+            else store.createComment(comment);
           }}
-          onDelete={(id) => {
-            if (initial.saved) store.deleteComment(id);
-            else
-              setLocalComments((items) =>
-                items.filter((item) => item.id !== id),
-              );
-          }}
-          onReact={() => {
-            if (initial.saved) store.toggleReaction(page.id, memberId);
-            else
-              setLocalReactions((items) =>
-                items.length
-                  ? []
-                  : [{ pageId: page.id, memberId, emoji: '❤️' }],
-              );
-          }}
+          onDelete={(id) => store.deleteComment(id)}
+          onReact={() => store.toggleReaction(page.id, memberId)}
         />
       )}
       {pending && (
         <LeaveSheet
-          canSave={canSave}
+          canKeep={hasContent && !busy}
           onStay={() => setPending(undefined)}
-          onSave={() => {
+          onKeep={() => {
             const action = pending;
             setPending(undefined);
-            if (persist()) action();
+            void keep(true).then((ok) => {
+              if (!ok) {
+                setError('임시 저장하지 못했어요. 이 기기에는 남아 있어요.');
+                return;
+              }
+              draftSave.settle();
+              onUnsavedEdits?.(false);
+              action();
+            });
           }}
           onDiscard={() => {
             const action = pending;
             setPending(undefined);
-            revertVisit();
+            discardDraft();
             action();
           }}
         />

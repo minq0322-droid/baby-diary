@@ -189,7 +189,7 @@ export default function App({
           onChange={(nextTab) => setScreen({ kind: 'shell', tab: nextTab })}
         />
       )}
-      <Toast message="저장했어요" visible={savedToast} />
+      <Toast message="게시했어요" visible={savedToast} />
       <PushInvite store={store} members={snapshot.members} trigger={savedToast} />
     </div>
   );

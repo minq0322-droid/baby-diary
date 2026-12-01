@@ -433,7 +433,7 @@
   align-items: flex-start;
   gap: 4px;
   width: 100%;
-  padding: 0 !important;
+  padding: 0;
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -441,7 +441,7 @@
 .diary-comment.mine {
   align-items: flex-end;
 }
-.comment-bubble {
+.diary-comment .comment-bubble {
   max-width: 80%;
   padding: 8px 14px;
   border-radius: 18px 18px 18px 6px;
@@ -452,12 +452,56 @@
   border-radius: 18px 18px 6px 18px;
   background: color-mix(in srgb, currentColor 17%, transparent);
 }
-.diary-comment[aria-pressed='true'] .comment-bubble {
+.diary-comment .comment-bubble[aria-pressed="true"] {
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
-.diary-comment:disabled {
+.diary-comment .comment-bubble {
+  font: inherit;
+  color: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diary-comment .comment-bubble:disabled {
   opacity: 1;
+  cursor: default;
+}
+/* 2026-12-01: 내 댓글을 누르면 그 아래 「수정 · 삭제」(인스타그램처럼 작게). */
+.diary-comment .comment-actions {
+  display: flex;
+  gap: 4px;
+}
+.diary-comment .comment-actions button {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 18px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font: 600 13px/1 var(--font-ui);
+}
+.diary-comment .comment-actions .danger {
+  color: #c8453c;
+}
+.comment-editing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 4px 6px 16px;
+  font: 500 13px/1 var(--font-ui);
+  opacity: 0.75;
+}
+.comment-editing button {
+  min-height: 36px;
+  padding: 0 8px;
+  font: 600 13px/1 var(--font-ui);
+}
+.comment-form .comment-post {
+  min-height: 44px;
+  padding: 0 12px;
+  font: 700 15px/1 var(--font-ui);
+  color: #3b82f6;
+}
+.comment-form .comment-post:disabled {
+  opacity: 0.4;
 }
 .comment-time {
   font: 500 11px/1 var(--font-ui);
@@ -707,7 +751,8 @@
   vertical-align: 1px;
 }
 /* 2026-12-01: 상태마다 점 — 저장됨 채움 · 저장 중 빈 원 · 연결 끊김 붉은 점 */
-.diary .page-sheets .draft-state.saving::before {
+.diary .page-sheets .draft-state.saving::before,
+.diary .page-sheets .draft-state.draft::before {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px currentColor;
 }
