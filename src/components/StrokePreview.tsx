@@ -68,9 +68,9 @@ export function StrokePreview({
     images.forEach(({ image, photo }) => {
       image.onload = draw;
       void (
-        store?.resolvePhotoSrc
-          ? store.resolvePhotoSrc(photo.src)
-          : Promise.resolve(photo.src)
+        store?.resolvePhotoThumb?.(photo.src) ??
+        store?.resolvePhotoSrc?.(photo.src) ??
+        Promise.resolve(photo.src)
       )
         .then((src) => {
           if (!cancelled) image.src = src;

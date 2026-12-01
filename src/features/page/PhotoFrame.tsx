@@ -32,7 +32,7 @@ export function PhotoFrame({ photo, store, editing, cancelGesture = false, onCha
   }, [cancelGesture, photo]);
   useEffect(() => {
     let cancelled = false;
-    void (store.resolvePhotoSrc ? store.resolvePhotoSrc(photo.src) : Promise.resolve(photo.src))
+    void (store.resolvePhotoThumb?.(photo.src) ?? store.resolvePhotoSrc?.(photo.src) ?? Promise.resolve(photo.src))
       .then((url) => {
         if (!cancelled)
           setSrc(url);

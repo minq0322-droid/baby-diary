@@ -1,5 +1,8 @@
-/** Decode before resizing so the canvas never stores the full-size photo. */
-export async function downscalePhoto(blob: Blob): Promise<Blob> {
+/**
+ * Decode before resizing so the canvas never stores the full-size photo.
+ * 2560px keeps prints sharp; 2026-12-01 screens use a 1280px copy (THUMB_SIDE).
+ */
+export async function downscalePhoto(blob: Blob, maxSide = 2560, quality = 0.9): Promise<Blob> {
   const url = URL.createObjectURL(blob);
   try {
     const image = new Image();
@@ -7,7 +10,7 @@ export async function downscalePhoto(blob: Blob): Promise<Blob> {
     await image.decode();
     const scale = Math.min(
       1,
-      2560 / Math.max(image.naturalWidth, image.naturalHeight),
+      maxSide / Math.max(image.naturalWidth, image.naturalHeight),
     );
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
@@ -24,13 +27,17 @@ export async function downscalePhoto(blob: Blob): Promise<Blob> {
             ? resolve(result)
             : reject(new Error('사진을 변환하지 못했어요.')),
         'image/jpeg',
-        0.9,
+        quality,
       ),
     );
   } finally {
     URL.revokeObjectURL(url);
   }
 }
+
+/** 2026-12-01: 화면용 작은 사진(피드·미리보기·편집 화면). 원본은 인쇄·백업용으로 그대로 둔다. */
+export const THUMB_SIDE = 1280;
+export const THUMB_QUALITY = 0.82;
 
 export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

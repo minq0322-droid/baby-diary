@@ -39,6 +39,8 @@ export interface DataStore {
   setAllPageColors(color: string, childId?: string): void;
   uploadPhoto(blob: Blob): Promise<{ src: string }>;
   resolvePhotoSrc?(src: string): Promise<string>;
+  /** 2026-12-01: small copy for screens (feed, previews, editor). Falls back to resolvePhotoSrc. */
+  resolvePhotoThumb?(src: string): Promise<string>;
   listComments(pageId?: string): Comment[];
   createComment(comment: Comment): void;
   updateComment(comment: Comment): void;

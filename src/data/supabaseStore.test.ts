@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { SupabaseStore } from './supabaseStore';
+import { SupabaseStore, thumbPath } from './supabaseStore';
 import type { Page } from './types';
 type Row = Record<string, unknown>;
 const user1 = 'device-dad';
@@ -281,4 +281,10 @@ describe('family SupabaseStore', () => {
     await expect(store.uploadFont(new Blob(['OTTO']))).rejects.toThrow('WOFF2 또는 TTF');
   });
 
+});
+
+describe('thumbPath', () => {
+  it('keeps the small copy in the same family folder', () => {
+    expect(thumbPath('fam-1/abc.jpg')).toBe('fam-1/thumbs/abc.jpg');
+  });
 });

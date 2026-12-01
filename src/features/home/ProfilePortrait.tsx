@@ -16,7 +16,7 @@ export function ProfilePortrait({
     let active = true;
     setResolved('');
     if (src)
-      void (store.resolvePhotoSrc?.(src) ?? Promise.resolve(src))
+      void (store.resolvePhotoThumb?.(src) ?? store.resolvePhotoSrc?.(src) ?? Promise.resolve(src))
         .then((url) => {
           if (active) setResolved(url);
         })

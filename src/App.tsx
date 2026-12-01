@@ -16,6 +16,7 @@ import { parsePageId } from './lib/pageId';
 import { useOpenFromNotification } from './features/push/useOpenFromNotification';
 import { useHasNews } from './features/archive/useNews';
 import { PushInvite } from './features/push/PushInvite';
+import { usePhotoPrefetch } from './features/archive/usePhotoPrefetch';
 
 type Screen =
   | { kind: 'shell'; tab: Tab }
@@ -48,6 +49,7 @@ export default function App({
   const back = useRef<Tab>('홈');
   useMemberFonts(snapshot.members, store);
   const news = useHasNews(snapshot, store.getCurrentMemberId());
+  usePhotoPrefetch(store, snapshot.pages, store.getCurrentMemberId());
   useOpenFromNotification((pageId, comments) => {
     const target = parsePageId(pageId);
     if (!target) return;

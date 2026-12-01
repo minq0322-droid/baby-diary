@@ -4,7 +4,8 @@ import { externalizeSnapshot, hasInlinePhotos } from './importPhotos';
 import { LegacyAdapter } from './legacyAdapter';
 import { preparePage } from '../lib/stroke';
 import { sheetsFor } from '../lib/pageId';
-import { downscalePhoto } from '../lib/image';
+import { THUMB_QUALITY, THUMB_SIDE, downscalePhoto } from '../lib/image';
+import { cachedThumb, primeThumb } from './photoCache';
 import type { PushPrefs } from '../lib/push';
 import { enterFamily, loadMembership, makeInvite, inviteRequired, inviteFailure, type FamilyMembership } from './familyAccess';
 import {
@@ -682,10 +683,20 @@ export class SupabaseStore extends LegacyAdapter implements DataStore {
   async uploadPhoto(blob: Blob): Promise<{ src: string }> {
     if (!this.status.canWrite) throw new Error('작성자 권한이 필요해요.');
     const path = this.membership!.family_id + '/' + crypto.randomUUID() + '.jpg';
+    const full = await downscalePhoto(blob);
     const { error } = await this.client.storage
       .from('photos')
-      .upload(path, await downscalePhoto(blob), { contentType: 'image/jpeg' });
+      .upload(path, full, { contentType: 'image/jpeg' });
     if (error) throw error;
+    // 2026-12-01: a 1280px copy next to it, so the other phone loads ~150 KB instead of ~1.5 MB.
+    const thumb = await downscalePhoto(full, THUMB_SIDE, THUMB_QUALITY).catch(() => null);
+    if (thumb) {
+      primeThumb(path, thumb);
+      void this.client.storage
+        .from('photos')
+        .upload(thumbPath(path), thumb, { contentType: 'image/jpeg' })
+        .catch(() => undefined);
+    }
     // Signed URLs remain private. resolvePhotoSrc renews them per view.
     return { src: 'supabase-photo:' + path };
   }
@@ -705,6 +716,27 @@ export class SupabaseStore extends LegacyAdapter implements DataStore {
     this.assetUrls.set(path, { url: data.signedUrl, expires: Date.now() + 50 * 60_000 });
     return data.signedUrl;
   }
+  /**
+   * 2026-12-01: what screens show. One authenticated download of the small copy, kept on this
+   * device for good. Photos from before small copies existed are shrunk here once and the copy is
+   * uploaded, so the other phone gets it small too.
+   */
+  async resolvePhotoThumb(src: string): Promise<string> {
+    const path = photoPath(src);
+    if (!path || !/\.(jpe?g|png|webp)$/i.test(path)) return this.resolvePhotoSrc(src);
+    return cachedThumb(path, async () => {
+      const bucket = this.client.storage.from('photos');
+      const small = await bucket.download(thumbPath(path));
+      if (small.data) return small.data;
+      const original = await bucket.download(path);
+      if (!original.data) throw original.error ?? new Error('사진을 불러오지 못했어요.');
+      const thumb = await downscalePhoto(original.data, THUMB_SIDE, THUMB_QUALITY).catch(() => original.data!);
+      if (this.status.canWrite && thumb !== original.data) {
+        void bucket.upload(thumbPath(path), thumb, { contentType: 'image/jpeg' }).catch(() => undefined);
+      }
+      return thumb;
+    });
+  }
   protected async removePhotoAsset(src: string): Promise<void> {
     const marker = '/storage/v1/object/sign/photos/';
     const path = src.startsWith('supabase-photo:')
@@ -713,7 +745,7 @@ export class SupabaseStore extends LegacyAdapter implements DataStore {
         ? decodeURIComponent(src.split(marker)[1].split('?')[0])
         : '';
     if (!path) return;
-    const { error } = await this.client.storage.from('photos').remove([path]);
+    const { error } = await this.client.storage.from('photos').remove([path, thumbPath(path)]);
     if (error) throw error;
   }
   listComments(pageId?: string): Comment[] {
@@ -911,4 +943,18 @@ export class SupabaseStore extends LegacyAdapter implements DataStore {
     if (this.channel) void this.client.removeChannel(this.channel);
     this.listeners.clear();
   }
+}
+
+/** Storage path of a photo reference, or '' for data URLs and other stores' references. */
+function photoPath(src: string): string {
+  const marker = '/storage/v1/object/sign/photos/';
+  if (src.startsWith('supabase-photo:')) return src.slice(15);
+  const index = src.indexOf(marker);
+  return index < 0 ? '' : decodeURIComponent(src.slice(index + marker.length).split('?')[0]);
+}
+
+/** 2026-12-01: `<family>/<id>.jpg` → `<family>/thumbs/<id>.jpg` (same family folder, so the same access rules). */
+export function thumbPath(path: string): string {
+  const slash = path.indexOf('/');
+  return path.slice(0, slash) + '/thumbs/' + path.slice(slash + 1);
 }
