@@ -49,6 +49,7 @@ export function PageScreen({
   onBack,
   onDate,
   onSaved,
+  openComments,
 }: {
   store: DataStore;
   snapshot: StoreSnapshot;
@@ -64,6 +65,8 @@ export function PageScreen({
   onBack: () => void;
   onDate: (date: string) => void;
   onSaved: (pageId: string) => void;
+  /** 2026-12-01: 댓글 알림을 누르고 들어오면 댓글 창을 바로 연다. */
+  openComments?: boolean;
 }) {
   const [initial] = useState(() => {
     const author =
@@ -169,7 +172,9 @@ export function PageScreen({
   const showSheetNumbers =
     savedSheets.length >= 2 || (!currentSaved && !!pageId);
   const [drawing, setDrawing] = useState(false);
-  const [sheet, setSheet] = useState<'badges' | 'palette' | 'comments'>();
+  const [sheet, setSheet] = useState<'badges' | 'palette' | 'comments' | undefined>(
+    openComments ? 'comments' : undefined,
+  );
   const [pending, setPending] = useState<() => void>();
   const [error, setError] = useState('');
   const [sheetHint, setSheetHint] = useState('');

@@ -14,3 +14,7 @@ enable_confirmations = false
 [db.seed]
 enabled = true
 sql_paths = ["./seed/family_seed.sql"]
+
+[functions.push]
+# 2026-12-01: DB 트리거·cron 이 부른다. 보낼 차례인 알림만 보내므로 로그인 없이 불러도 된다.
+verify_jwt = false

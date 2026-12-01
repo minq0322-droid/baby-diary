@@ -64,3 +64,12 @@ export function sheetsFor(
         a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
     );
 }
+
+/** 2026-12-01: 알림을 누르면 받은 장 id 로 그 날·그 아이·그 사람의 장을 연다. */
+export function parsePageId(
+  id: string,
+): Pick<Page, 'date' | 'childId' | 'authorId'> | null {
+  const [date, childId, authorId] = id.split('__');
+  const page = { id, date, childId, authorId: authorId as Page['authorId'] };
+  return isValidPageId(page) ? { date, childId, authorId: page.authorId } : null;
+}

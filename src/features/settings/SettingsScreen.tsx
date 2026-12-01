@@ -16,6 +16,7 @@ import { BackupSection } from './BackupSection';
 import { BookSection } from './BookSection';
 import { FamilySettings } from './FamilySettings';
 import { AppIconSection } from './AppIconSection';
+import { NotificationSection } from './NotificationSection';
 
 type Props = { store: DataStore; snapshot: StoreSnapshot };
 
@@ -76,6 +77,7 @@ export function SettingsScreen({ store, snapshot }: Props) {
           ))}
         </div>
       </section>
+      <NotificationSection store={store} />
       <FamilySettings store={store} />
       {(store.viewerMapping || store.canSwitchMember) && (
         <section className="settings-group">

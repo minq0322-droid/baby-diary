@@ -62,3 +62,14 @@ npm.cmd run build:artifact -- --configLoader runner
 사진·프로필 사진·글씨체는 비공개 photos 버킷에 가족 ID 경로로 저장합니다. DB에는 안정된 경로 참조를 남기고 서명 URL은 50분 캐시 후 재요청 시 갱신합니다. 파일당 5 MiB, JPEG/PNG/WebP/WOFF2/TTF만 허용합니다. 무료 Storage 1 GB를 기준으로 설정에서 사용량과 80% 경고를 표시합니다. 유료 이미지 변환, 서버/Edge Functions, 유료 예약 작업은 사용하지 않습니다. 정기 확인에서는 회원 권한만 읽고 전체 기록을 다시 내려받지 않습니다.
 
 자동 백업 설정과 복구는 [BACKUP.md](BACKUP.md)를 참고하세요.
+
+## 5. 푸시 알림 (2026-12-01)
+
+새 글·댓글·좋아요를 다른 가족 기기에 알린다. 순서: DB → 함수 → 앱.
+
+1. VAPID 키는 `supabase/functions/.env.local` 에 있다(커밋 안 됨, 잃어버리면 새로 만들고 모든 기기에서 알림을 다시 켠다).
+2. `npx supabase db push --linked` — `20261201000000_push.sql` (구독 표, 알림 대기열, 트리거, 1분 cron).
+3. `npx supabase secrets set --env-file supabase/functions/.env.local`
+4. `npx supabase functions deploy push --no-verify-jwt`
+5. 확인: 브라우저로 `https://<project>.supabase.co/functions/v1/push` 를 열면 `{"publicKey":"…"}` 가 나온다.
+6. 앱 배포 뒤 아이폰: Safari 또는 Chrome › 공유 › 홈 화면에 추가 → 그 앱에서 설정 › 알림 › 「이 기기에서 알림 받기」.

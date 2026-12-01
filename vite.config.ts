@@ -80,6 +80,8 @@ export default defineConfig(({ mode }) => {
               workbox: {
                 clientsClaim: true,
                 skipWaiting: true,
+                // 2026-12-01: 푸시 알림 받기·누르기 (public/push-sw.js)
+                importScripts: ['push-sw.js'],
                 globPatterns: ['**/*.{js,css,html,woff2,svg,png}'],
               },
               manifest: {

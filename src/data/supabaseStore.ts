@@ -5,6 +5,7 @@ import { LegacyAdapter } from './legacyAdapter';
 import { preparePage } from '../lib/stroke';
 import { sheetsFor } from '../lib/pageId';
 import { downscalePhoto } from '../lib/image';
+import type { PushPrefs } from '../lib/push';
 import { enterFamily, loadMembership, makeInvite, inviteRequired, inviteFailure, type FamilyMembership } from './familyAccess';
 import {
   createClient,
@@ -493,6 +494,36 @@ export class SupabaseStore extends LegacyAdapter implements DataStore {
     const { data, error } = await this.client.rpc('storage_usage');
     if (error) throw error;
     return Number(data);
+  }
+
+  // 2026-12-01: 푸시 알림 구독 (supabase/functions/push, migrations/20261201000000_push.sql)
+  async pushPublicKey(): Promise<string> {
+    const response = await fetch(this.namespace + '/functions/v1/push');
+    if (!response.ok) throw new Error('push key ' + response.status);
+    const body = (await response.json()) as { publicKey: string };
+    return body.publicKey;
+  }
+  async savePushSubscription(subscription: PushSubscription, prefs: PushPrefs): Promise<void> {
+    const json = subscription.toJSON();
+    const { error } = await this.client.rpc('save_push_subscription', {
+      p_endpoint: subscription.endpoint,
+      p_p256dh: json.keys?.p256dh ?? '',
+      p_auth: json.keys?.auth ?? '',
+      p_new_pages: prefs.newPages,
+      p_comments: prefs.comments,
+      p_likes: prefs.likes,
+    });
+    if (error) throw error;
+  }
+  async getPushPrefs(endpoint: string): Promise<PushPrefs | null> {
+    const { data, error } = await this.client.rpc('get_push_subscription', { p_endpoint: endpoint });
+    if (error) throw error;
+    const row = (data as { new_pages: boolean; comments: boolean; likes: boolean }[] | null)?.[0];
+    return row ? { newPages: row.new_pages, comments: row.comments, likes: row.likes } : null;
+  }
+  async deletePushSubscription(endpoint: string): Promise<void> {
+    const { error } = await this.client.rpc('delete_push_subscription', { p_endpoint: endpoint });
+    if (error) throw error;
   }
 
   private enqueue(mutations: Mutation[]): void {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { basePageId, isValidPageId, newSheetId, sheetsFor } from './pageId';
+import { basePageId, isValidPageId, newSheetId, parsePageId, sheetsFor } from './pageId';
 import { preparePage } from './stroke';
 import type { Page } from '../data/types';
 
@@ -81,5 +81,16 @@ describe('page IDs and sheet order', () => {
       sheetsFor(pages, page.date, page.childId, page.authorId).map((p) => p.id),
     ).toEqual([page.id, second.id, third.id, tied.id]);
     expect(pages).toEqual(before);
+  });
+});
+
+describe('parsePageId', () => {
+  it('reads the first sheet and added sheets', () => {
+    expect(parsePageId('2026-12-01__kid1__mom')).toEqual({ date: '2026-12-01', childId: 'kid1', authorId: 'mom' });
+    expect(parsePageId('2026-12-01__kid2__dad__abc12345')?.authorId).toBe('dad');
+  });
+  it('rejects anything else', () => {
+    expect(parsePageId('2026-12-01__kid1__grandma')).toBeNull();
+    expect(parsePageId('nope')).toBeNull();
   });
 });

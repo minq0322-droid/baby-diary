@@ -12,6 +12,8 @@ import { SettingsScreen } from './features/settings/SettingsScreen';
 import { useMemberFonts } from './features/settings/useMemberFonts';
 import { MemberPicker } from './features/auth/MemberPicker';
 import { SyncBanner } from './components/SyncBanner';
+import { parsePageId } from './lib/pageId';
+import { useOpenFromNotification } from './features/push/useOpenFromNotification';
 
 type Screen =
   | { kind: 'shell'; tab: Tab }
@@ -23,6 +25,7 @@ type Screen =
       pageId?: string;
       editing: boolean;
       origin?: PageOrigin;
+      openComments?: boolean;
     };
 
 export default function App({
@@ -42,6 +45,12 @@ export default function App({
   // 기록(피드)에서 연 장은 기록으로 돌아간다.
   const back = useRef<Tab>('홈');
   useMemberFonts(snapshot.members, store);
+  useOpenFromNotification((pageId, comments) => {
+    const target = parsePageId(pageId);
+    if (!target) return;
+    back.current = '홈';
+    setScreen({ kind: 'page', ...target, pageId, editing: false, openComments: comments });
+  });
   useEffect(() => {
     if (!savedToast) return;
     const timer = window.setTimeout(() => setSavedToast(false), 2500);
@@ -91,16 +100,19 @@ export default function App({
           date={screen.date}
           authorId={screen.authorId}
           pageId={screen.pageId}
-          onSheet={(pageId) => setScreen({ ...screen, pageId, origin: undefined })}
+          onSheet={(pageId) =>
+            setScreen({ ...screen, pageId, origin: undefined, openComments: undefined })
+          }
           onAuthor={(authorId) =>
-            setScreen({ ...screen, authorId, pageId: undefined, origin: undefined })
+            setScreen({ ...screen, authorId, pageId: undefined, origin: undefined, openComments: undefined })
           }
           startEditing={screen.editing}
           origin={screen.origin}
+          openComments={screen.openComments}
           onUnsavedEdits={onUnsavedEdits}
           onBack={leavePage}
           onDate={(nextDate) =>
-            setScreen({ ...screen, date: nextDate, pageId: undefined, origin: undefined })
+            setScreen({ ...screen, date: nextDate, pageId: undefined, origin: undefined, openComments: undefined })
           }
           onSaved={() => {
             setDate(screen.date);
