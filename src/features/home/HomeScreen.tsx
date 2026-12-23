@@ -1,4 +1,4 @@
-﻿import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import type { DataStore } from '../../data/DataStore';
 import type { StoreSnapshot } from '../../data/types';
 import { noteAuthor } from '../../data/migrate';
@@ -15,19 +15,10 @@ import { crossfadeScene } from './crossfadeScene';
 import { useHomePreferences } from './preferences';
 import { writtenDays } from './history';
 import { useScene } from './useScene';
-import { useLook } from '../../lib/look';
-import { ModernHome } from './ModernHome';
 import '../../styles/home.css';
 import { useHasNews } from '../archive/useNews';
 
-type HomeProps = Parameters<typeof SceneHome>[0];
-
-/** 그림 테마 = 풍경 속 얼굴(SceneHome), 모던 테마 = 아이 카드(ModernHome). */
-export function HomeScreen(props: HomeProps) {
-  return useLook() === 'modern' ? <ModernHome {...props} /> : <SceneHome {...props} />;
-}
-
-function SceneHome({
+export function HomeScreen({
   store,
   snapshot,
   openPage,

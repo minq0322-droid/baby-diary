@@ -32,6 +32,11 @@ export function Icon({
     | 'feed'
     | 'more'
     | 'trash'
+    | 'grid'
+    | 'stack'
+    | 'photo'
+    | 'pen'
+    | 'edit'
     | keyof typeof badgePaths;
 }) {
   const heart =
@@ -49,6 +54,12 @@ export function Icon({
     feed: <path d="M5 3h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 18h16M4 21.5h10" />,
     more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />,
     trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+    // 2026-12-23: 찾기 격자 · 여러 장 표시 · 글쓰기 도구
+    grid: <path d="M4 4h16v16H4ZM4 9.33h16M4 14.67h16M9.33 4v16M14.67 4v16" />,
+    stack: <path d="M8 4h11a1 1 0 0 1 1 1v11M4 8h11a1 1 0 0 1 1 1v11H5a1 1 0 0 1-1-1Z" />,
+    photo: <path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM4 16l5-5 4 4 3-3 4 4M9 8h.01" />,
+    pen: <path d="m4 20 1-5L16 4l4 4L9 19ZM13.5 6.5l4 4" />,
+    edit: <path d="M12 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-7M10 14l1-3 8-8 2 2-8 8Z" />,
     star: (
       <path
         transform="scale(.75)"

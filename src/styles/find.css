@@ -1,0 +1,510 @@
+.find-screen {
+  --find-tint: 36%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  word-break: keep-all;
+}
+
+.find-screen button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.find-screen button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.find-screen button:focus-visible,
+.find-screen input:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -3px;
+}
+
+.find-bar {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.find-screen h1,
+.find-screen h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.find-screen .find-round {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.find-profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+}
+
+.find-screen .find-portrait {
+  display: block;
+  flex: 0 0 80px;
+  width: 80px;
+  height: 80px;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.find-portrait > img,
+.find-portrait > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.find-profile-info {
+  flex: 1 0 90px;
+}
+
+.find-profile-info h2 {
+  margin-bottom: 8px;
+}
+
+.find-profile small {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--sub) 85%, var(--text));
+}
+
+.find-other-kids {
+  display: flex;
+  gap: 8px;
+  max-width: 42%;
+  overflow-x: auto;
+}
+
+.find-other-kids > button {
+  flex-shrink: 0;
+  padding: 0;
+  text-align: center;
+}
+
+.find-other-kids .find-portrait {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 4px;
+}
+
+.find-profile-menu {
+  padding: 16px;
+  line-height: 1.6;
+}
+
+.find-profile-menu .primary-btn {
+  margin-top: 16px;
+}
+
+.find-author-row {
+  display: flex;
+  padding: 0 10px 4px;
+}
+
+.find-screen .author-tabs button {
+  font-size: 14px;
+}
+
+.find-view-tabs {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 8;
+  display: flex;
+  height: 46px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.find-view-tabs > button {
+  flex: 1;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.find-view-tabs > button[aria-selected="true"] {
+  border-bottom-color: var(--text);
+}
+
+.find-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.find-screen .find-tile {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--field);
+  text-align: left;
+}
+
+.find-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--field);
+}
+
+.find-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.find-photo-failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--find-child, var(--kid1)) var(--find-tint), var(--bg));
+  font-size: 12px;
+}
+
+.find-screen .find-text-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 10px;
+  background: color-mix(in srgb, var(--find-child) var(--find-tint), var(--surface));
+}
+
+.find-screen .find-drawing-tile {
+  background: var(--page-color);
+  color: var(--page-ink);
+}
+
+.find-tile canvas {
+  width: 100%;
+  height: calc(100% - 20px);
+  min-height: 0;
+}
+
+.find-tile-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* 검색: 사진은 그대로 두고 찾은 말만 아래 그늘 위에 두 줄로 얹는다. */
+.find-tile-caption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 24px 8px 6px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 72%) 24px);
+  color: white;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.find-tile-caption > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.find-tile small {
+  margin-top: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.find-drawing-tile small {
+  align-self: flex-start;
+  padding: 1px 4px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.find-tile mark {
+  background: none;
+  color: inherit;
+  font-weight: 800;
+}
+
+.find-mom {
+  color: color-mix(in srgb, var(--mom-text, var(--mom)) 85%, var(--text));
+}
+
+.find-dad {
+  color: color-mix(in srgb, var(--dad-text, var(--dad)) 85%, var(--text));
+}
+
+.find-stack {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: white;
+  filter: drop-shadow(0 1px 2px #000);
+}
+
+.find-stack .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.find-tile-month {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 70%);
+  color: white;
+  font-size: 12px;
+}
+
+.find-text-tile:has(.find-tile-month) .find-tile-text {
+  padding-top: 22px;
+}
+
+.find-sentinel {
+  height: 1px;
+}
+
+.find-empty {
+  margin: 0;
+  padding: 32px 16px;
+  color: color-mix(in srgb, var(--sub) 85%, var(--text));
+  font-size: 14px;
+}
+
+.find-search-line {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
+.find-search input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.find-search input::placeholder {
+  color: color-mix(in srgb, var(--sub) 85%, var(--text));
+  opacity: 1;
+}
+
+.find-search-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+  overflow-x: auto;
+}
+
+.find-child-tabs {
+  display: flex;
+  white-space: nowrap;
+}
+
+.find-child-tabs > button {
+  padding: 0 6px;
+  font-size: 14px;
+}
+
+.find-child-tabs > button[aria-pressed="true"] {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 8px;
+}
+
+.find-calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 0;
+}
+
+.find-week,
+.find-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  padding: 0 10px;
+}
+
+.find-week > span {
+  padding: 6px 0;
+  text-align: center;
+  color: color-mix(in srgb, var(--sub) 85%, var(--text));
+  font-size: 12px;
+}
+
+.find-screen .find-day {
+  position: relative;
+  aspect-ratio: 0.8;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.find-day.has-record,
+.find-day-thumb {
+  background: color-mix(in srgb, var(--find-child) var(--find-tint), var(--surface));
+}
+
+.find-day-number {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: 7px;
+  font-size: 12px;
+}
+
+.find-day.has-photo::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(rgb(0 0 0 / 70%), transparent 70%);
+  pointer-events: none;
+}
+
+.find-day.has-photo .find-day-number {
+  color: white;
+  text-shadow: 0 1px 2px black;
+}
+
+.find-day.is-today .find-day-number {
+  font-weight: 800;
+}
+
+.find-day.is-selected {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.find-day.is-selected::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  content: '';
+  border: 2px solid var(--text);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.find-day-list {
+  padding: 12px 16px;
+}
+
+.find-day-list h2 {
+  margin-bottom: 12px;
+}
+
+.find-screen .find-day-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.find-day-thumb {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+}
+
+.find-day-thumb canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.find-day-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.find-day-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.find-empty-day {
+  color: color-mix(in srgb, var(--sub) 85%, var(--text));
+  font-size: 14px;
+}
+
+.find-screen .find-write {
+  width: 100%;
+  margin-top: 16px;
+  background: var(--field);
+  border-radius: 24px;
+  font-size: 14px;
+}
+
+:root[data-theme="dark"] .find-screen {
+  --find-tint: 10%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .find-screen {
+    --find-tint: 10%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .find-screen *,
+  .find-screen *::before,
+  .find-screen *::after {
+    scroll-behavior: auto;
+    animation: none;
+    transition: none;
+  }
+}

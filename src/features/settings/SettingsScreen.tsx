@@ -18,9 +18,14 @@ import { FamilySettings } from './FamilySettings';
 import { AppIconSection } from './AppIconSection';
 import { NotificationSection } from './NotificationSection';
 
-type Props = { store: DataStore; snapshot: StoreSnapshot };
+type Props = {
+  store: DataStore;
+  snapshot: StoreSnapshot;
+  onBack: () => void;
+  onScene: () => void;
+};
 
-export function SettingsScreen({ store, snapshot }: Props) {
+export function SettingsScreen({ store, snapshot, onBack, onScene }: Props) {
   const [editingChild, setEditingChild] = useState<Child | null>(null);
   const [colorOpen, setColorOpen] = useState(false);
   const [badgesOpen, setBadgesOpen] = useState(false);
@@ -50,7 +55,12 @@ export function SettingsScreen({ store, snapshot }: Props) {
 
   return (
     <div className="screen-scroll settings-screen">
-      <h1 className="screen-title">설정</h1>
+      <header className="settings-top">
+        <button type="button" className="round-btn" aria-label="피드로" onClick={onBack}>
+          <Icon name="back" />
+        </button>
+        <h1 className="screen-title">설정</h1>
+      </header>
       <section className="settings-group">
         <h2>아이</h2>
         <div className="settings-list">
@@ -173,7 +183,11 @@ export function SettingsScreen({ store, snapshot }: Props) {
             </button>
           ))}
         </div>
-        <p className="scene-settings-hint">홈의 작은 집·무당벌레·별·풍등을 누르면 장면을 바꿀 수 있어요</p>
+        <button type="button" className="setting settings-list" onClick={onScene}>
+          <span>풍경 화면 열기</span>
+          <Icon name="arrow" />
+        </button>
+        <p className="scene-settings-hint">풍경의 작은 해·무당벌레·별·풍등을 누르면 장면을 바꿀 수 있어요</p>
         </>}
       </section>
       {!__ARTIFACT__ && <AppIconSection />}

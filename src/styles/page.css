@@ -704,7 +704,6 @@
 .parent-underline { visibility: hidden; }
 [aria-pressed='true'] .parent-underline { visibility: visible; }
 .page-palette { justify-self: end; width: 44px; height: 44px; }
-.page-palette .icon { width: 23px; height: 23px; opacity: .7; }
 .tool-popover {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -826,4 +825,270 @@
   border-radius: 20px;
   background: var(--page-ink);
   color: var(--page-color);
+}
+
+/* 사진과 글을 먼저 쓰고, 필요할 때 그리기를 연다. */
+.is-writing .diary-content {
+  max-width: 600px;
+}
+
+.write-top,
+.write-date,
+.write-tools {
+  color: var(--page-ink);
+  font: 500 14px/1.4 var(--font-ui);
+}
+
+.write-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  flex: none;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px))
+    max(16px, env(safe-area-inset-right, 0px));
+}
+
+.diary .write-back {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--page-ink) 7%, transparent);
+  font-size: 20px;
+}
+
+.write-children {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.write-children button,
+.write-children span {
+  flex: none;
+  white-space: nowrap;
+}
+
+.write-children button[aria-pressed='true'] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 7px;
+}
+
+.diary .write-publish {
+  flex: none;
+  height: 44px;
+  padding-inline: 20px;
+  border-radius: 24px;
+  background: var(--page-ink);
+  color: var(--page-color);
+  font-weight: 700;
+}
+
+.write-publish:disabled,
+.write-tools button:disabled,
+.photo-strip button:disabled {
+  opacity: 0.4;
+}
+
+.write-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-inline: 16px;
+  gap: 0 8px;
+}
+
+.write-day {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.diary .write-day button {
+  padding: 0;
+  font-size: 20px;
+}
+
+.write-date .draft-state {
+  margin-left: auto;
+  padding-block: 8px;
+  font-size: 12px;
+  text-align: right;
+  opacity: 0.7;
+}
+
+.write-date .draft-state.failed,
+.write-date .draft-state.offline {
+  opacity: 1;
+  font-weight: 700;
+}
+
+.write-date .draft-state.failed {
+  text-decoration: underline;
+}
+
+.photo-strip {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.photo-strip > * {
+  position: relative;
+  flex: 0 0 96px;
+  width: 96px;
+  height: 96px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--page-ink) 7%, transparent);
+}
+
+.photo-strip .strip-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  border: 0;
+  font: 500 14px/1.4 var(--font-ui);
+}
+
+.photo-strip .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.strip-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.diary .strip-remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+}
+
+.strip-remove span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--page-ink);
+  color: var(--page-color);
+  font: 500 20px/1 var(--font-ui);
+}
+
+.photo-strip .strip-drawing {
+  padding: 0;
+  background: var(--page-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--page-ink) 10%, transparent);
+}
+
+.art .strip-drawing canvas {
+  position: static;
+  width: 96px;
+  height: 96px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.strip-uploading {
+  animation: strip-upload 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes strip-upload {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.8;
+  }
+}
+
+.is-writing .writing {
+  display: flex;
+  min-height: 260px;
+  margin: 16px 16px 0;
+}
+
+.is-writing .notes,
+.is-writing .editable-note {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.is-writing .note-editor {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+}
+
+.is-writing .editable-note {
+  align-items: stretch;
+}
+
+/* 혼자 쓰는 칸이라 쓴 사람 표시가 필요 없고, 초점은 깜박이는 글자 막대로 보인다. */
+.is-writing .editable-note .initial {
+  display: none;
+}
+
+.diary.is-writing .note-editor:focus-visible {
+  outline: none;
+}
+
+.write-tools {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin-top: 16px;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid color-mix(in srgb, var(--page-ink) 12%, transparent);
+  background: var(--page-color);
+}
+
+.diary .write-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.write-tools .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.write-tools .write-keep {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-uploading {
+    animation: none;
+  }
 }

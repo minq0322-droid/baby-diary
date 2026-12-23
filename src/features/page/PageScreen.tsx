@@ -3,7 +3,7 @@ import type { DataStore } from '../../data/DataStore';
 import type { Child, Page, StoreSnapshot } from '../../data/types';
 import { Icon } from '../../components/Icon';
 import { ColorPicker } from '../../components/ColorPicker';
-import { addDays, dayCounter, fromKey } from '../../lib/date';
+import { addDays } from '../../lib/date';
 import { usePageColorStyle } from '../../lib/usePageColorStyle';
 import { noteAuthor } from '../../data/migrate';
 import { preparePage } from '../../lib/stroke';
@@ -13,7 +13,9 @@ import { CommentsSheet } from './CommentsSheet';
 import { saveState } from './saveState';
 import { DiarySheet } from './DiarySheet';
 import { ParentFace } from './ParentFace';
-import { DrawingArea } from './DrawingArea';
+import { DrawingArea, type DrawingAreaHandle } from './DrawingArea';
+import { ReadHeader, WriteHeader } from './WriteHeader';
+import { WriteTools } from './WriteTools';
 import { writeNote } from './notes';
 import { WritingArea } from './WritingArea';
 import { getSheetAddState } from './sheetAddState';
@@ -44,6 +46,7 @@ export function PageScreen({
   onUnsavedEdits,
   onBack,
   onDate,
+  onChild,
   onSaved,
   openComments,
 }: {
@@ -60,6 +63,7 @@ export function PageScreen({
   onUnsavedEdits?: (dirty: boolean) => void;
   onBack: () => void;
   onDate: (date: string) => void;
+  onChild?: (childId: string) => void;
   onSaved: (pageId: string) => void;
   /** 2026-12-01: 댓글 알림을 누르고 들어오면 댓글 창을 바로 연다. */
   openComments?: boolean;
@@ -157,6 +161,8 @@ export function PageScreen({
     ? undefined
     : noteAuthor(store.getCurrentMemberId(), snapshot.members);
   const ownPage = page.authorId === writer;
+  const writing = editing && ownPage;
+  const drawingArea = useRef<DrawingAreaHandle>(null);
   const savedSheets = sheetsFor(snapshot.pages, date, child.id, page.authorId);
   const currentSaved = savedSheets.some((sheet) => sheet.id === page.id);
   const sheets = currentSaved ? savedSheets : [...savedSheets, page];
@@ -381,11 +387,10 @@ export function PageScreen({
   };
   // 모던 테마: 그림 얼굴 대신 글자, 도화지 색은 테마 색으로 고정이라 색 고르기 없음.
   const look = useLook();
-  const weekday = '일월화수목금토'[fromKey(date).getDay()];
   return (
     <div
       ref={ref}
-      className={`diary page-color${drawing ? ' is-drawing' : ''}`}
+      className={`diary page-color${drawing ? ' is-drawing' : ''}${writing ? ' is-writing' : ''}`}
       style={usePageColorStyle(page.color ?? child.pageColor)}
     >
       <div
@@ -393,7 +398,7 @@ export function PageScreen({
         aria-busy={busy}
         onTouchStart={(event) => {
           if (
-            drawing ||
+            drawing || writing ||
             (event.target as HTMLElement).closest(
               'textarea, button, input, .polaroid',
             )
@@ -405,7 +410,7 @@ export function PageScreen({
         onTouchEnd={(event) => {
           const start = swipe.current;
           swipe.current = undefined;
-          if (!start || drawing) return;
+          if (!start || drawing || writing) return;
           const touch = event.changedTouches[0];
           const dx = touch.clientX - start.x;
           if (
@@ -417,81 +422,72 @@ export function PageScreen({
           if (author !== page.authorId) navigate(() => onAuthor(author));
         }}
       >
-        <header className="diary-head">
-          <button
-            aria-label="홈으로 돌아가기"
-            onClick={() => navigate(() => exit(onBack))}
-          >
-            ←
-          </button>
-          <div className="diary-date">
-            <button
-              aria-label="이전 날"
-              onClick={() => navigate(() => onDate(addDays(date, -1)))}
-            >
-              ‹
-            </button>
-            <span>
-              {Number(date.slice(5, 7))}.{Number(date.slice(8))} {weekday} · {dayCounter(child, date)}
-            </span>
-            <button
-              aria-label="다음 날"
-              onClick={() => navigate(() => onDate(addDays(date, 1)))}
-            >
-              ›
-            </button>
-          </div>
-          <button
-            className={`badge-button${page.tagIds.length ? ' chosen' : ''}`}
-            aria-label={`배지 ${page.tagIds.length}개, 배지 고르기`}
-            onClick={() => setSheet('badges')}
-          >
-            <Icon name="star" />
-            {!!page.tagIds.length && (
-              <span className="badge-count">{page.tagIds.length}</span>
-            )}
-          </button>
-        </header>
-        <div className="parent-pages" role="group" aria-label="부모별 페이지">
-          {(['mom', 'dad'] as const).map((author) => (
-            <button
-              key={author}
-              aria-label={author === 'mom' ? '엄마 페이지' : '아빠 페이지'}
-              aria-pressed={page.authorId === author}
-              onClick={() => navigate(() => onAuthor(author))}
-            >
-              {look === 'modern' ? (author === 'mom' ? '엄마의 페이지' : '아빠의 페이지') : <ParentFace author={author} />}
-            </button>
-          ))}
-        </div>
-        <div className="page-sheets" role="group" aria-label="이 날의 장">
-          {showSheetNumbers &&
-            sheets.map((sheet, index) => (
+        {writing ? (
+          <WriteHeader
+            children={snapshot.children}
+            child={child}
+            date={date}
+            saving={saving}
+            disabled={store.readOnly || !canSave || (!dirty && currentSaved)}
+            onBack={() => navigate(() => exit(onBack))}
+            onChild={onChild ? (id) => navigate(() => onChild(id)) : undefined}
+            onDate={(offset) => navigate(() => onDate(addDays(date, offset)))}
+            onSave={save}
+          />
+        ) : (
+          <ReadHeader
+            child={child}
+            date={date}
+            badgeCount={page.tagIds.length}
+            onBack={() => navigate(() => exit(onBack))}
+            onDate={(offset) => navigate(() => onDate(addDays(date, offset)))}
+            onBadge={() => setSheet('badges')}
+          />
+        )}
+        {!writing && (
+          <div className="parent-pages" role="group" aria-label="부모별 페이지">
+            {(['mom', 'dad'] as const).map((author) => (
               <button
-                key={sheet.id}
-                aria-label={`${index + 1}번째 장`}
-                aria-pressed={sheet.id === page.id}
-                onClick={() => navigate(() => onSheet(sheet.id))}
+                key={author}
+                aria-label={author === 'mom' ? '엄마 페이지' : '아빠 페이지'}
+                aria-pressed={page.authorId === author}
+                onClick={() => navigate(() => onAuthor(author))}
               >
-                {index + 1}
+                {look === 'modern' ? (author === 'mom' ? '엄마의 페이지' : '아빠의 페이지') : <ParentFace author={author} />}
               </button>
             ))}
-          {ownPage && !store.readOnly && (
-            <button
-              aria-label="한 장 더 쓰기"
-              aria-disabled={busy || leaving || loading || sheetAddState === 'blank'}
-              className="add-sheet-button"
-              onClick={addSheet}
-            >
-              ＋ 한 장 더
-            </button>
-          )}
-          {ownPage && !store.readOnly && saving && (
-            <span className={'draft-state ' + saving.kind} role={saving.kind === 'failed' ? 'alert' : 'status'}>
-              {saving.text}
-            </span>
-          )}
-        </div>
+          </div>
+        )}
+        {(!writing || savedSheets.length > 0) && (
+          <div className="page-sheets" role="group" aria-label="이 날의 장">
+            {(writing || showSheetNumbers) &&
+              sheets.map((sheet, index) => (
+                <button
+                  key={sheet.id}
+                  aria-label={`${index + 1}번째 장`}
+                  aria-pressed={sheet.id === page.id}
+                  onClick={() => navigate(() => onSheet(sheet.id))}
+                >
+                  {index + 1}
+                </button>
+              ))}
+            {ownPage && !store.readOnly && (
+              <button
+                aria-label="한 장 더 쓰기"
+                aria-disabled={busy || leaving || loading || sheetAddState === 'blank'}
+                className="add-sheet-button"
+                onClick={addSheet}
+              >
+                ＋ 한 장 더
+              </button>
+            )}
+            {!writing && ownPage && !store.readOnly && saving && (
+              <span className={'draft-state ' + saving.kind} role={saving.kind === 'failed' ? 'alert' : 'status'}>
+                {saving.text}
+              </span>
+            )}
+          </div>
+        )}
         {draftNote && ownPage && !store.readOnly && (
           <DraftBanner
             kind={draftNote}
@@ -509,6 +505,8 @@ export function PageScreen({
           />
         )}
         <DrawingArea
+          ref={drawingArea}
+          compact={writing && !drawing}
           page={{ ...page, color: page.color ?? child.pageColor }}
           store={store}
           editing={editing && ownPage && !busy && !leaving && !loading}
@@ -540,15 +538,6 @@ export function PageScreen({
               setPage(writeNote(page, writer, text, new Date().toISOString()));
           }}
         />
-        {editing && ownPage && (
-          <p className="diary-hint" aria-live="polite">
-            {!hasContent
-              ? '글이나 그림, 사진을 남겨 주세요'
-              : busy
-                ? '사진을 붙이고 있어요…'
-                : '\u00a0'}
-          </p>
-        )}
         {sheetHint && <p className="diary-hint" role="status">{sheetHint}</p>}
         {error && (
           <p className="diary-error" role="alert">
@@ -558,39 +547,41 @@ export function PageScreen({
             </button>
           </p>
         )}
-        <footer className="diary-bottom">
-          {editing && ownPage ? (
+        {writing ? !drawing && (
+          <WriteTools
+            count={page.tagIds.length}
+            palette={look !== 'modern'}
+            disabled={busy || leaving || loading}
+            keepDisabled={!dirty || !canSave || kept}
+            onPhoto={() => drawingArea.current?.pickPhoto()}
+            onBadge={() => setSheet('badges')}
+            onDraw={() => drawingArea.current?.startDrawing()}
+            onPalette={() => setSheet('palette')}
+            onKeep={() => void keep()}
+          />
+        ) : (
+          <footer className="diary-bottom">
+            {currentSaved ? (
+              <button
+                className="comment-button"
+                aria-label={`댓글 ${comments.length}개`}
+                onClick={() => setSheet('comments')}
+              >
+                <Icon name="speech" /> {comments.length}
+              </button>
+            ) : (
+              <span className="comment-button" aria-hidden="true" />
+            )}
             <button
-              className="comment-button keep-button"
-              disabled={!dirty || !canSave || kept}
-              onClick={() => void keep()}
+              className="oval"
+              disabled={store.readOnly || !ownPage || (editing && (!canSave || (!dirty && currentSaved)))}
+              onClick={editing ? save : () => setEditing(true)}
             >
-              임시 저장
+              <span>{editing ? '게시' : '수정'}</span>
             </button>
-          ) : currentSaved ? (
-            <button
-              className="comment-button"
-              aria-label={`댓글 ${comments.length}개`}
-              onClick={() => setSheet('comments')}
-            >
-              <Icon name="speech" /> {comments.length}
-            </button>
-          ) : (
-            <span className="comment-button" aria-hidden="true" />
-          )}
-          <button
-            className="oval"
-            disabled={store.readOnly || !ownPage || (editing && (!canSave || (!dirty && currentSaved)))}
-            onClick={editing ? save : () => setEditing(true)}
-          >
-            <span>{editing ? '게시' : '수정'}</span>
-          </button>
-          {editing && ownPage && look !== 'modern' ? (
-            <button className="page-palette" aria-label="페이지 색 고르기" onClick={() => setSheet('palette')}>
-              <Icon name="palette" />
-            </button>
-          ) : <span className="page-palette" aria-hidden="true" />}
-        </footer>
+            <span className="page-palette" aria-hidden="true" />
+          </footer>
+        )}
       </div>
       {sheet === 'badges' && (
         <BadgeSheet

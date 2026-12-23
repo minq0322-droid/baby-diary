@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import type { Comment, Member, Reaction } from '../../data/types';
 import { DiarySheet } from './DiarySheet';
-import { clockLabel } from '../archive/feed';
+import { clockLabel } from '../feed/feed';
 
 // 2026-12-01 (작가): 댓글은 카카오톡처럼 — 내 댓글은 오른쪽 말풍선, 가족 댓글은 이름과 함께 왼쪽, 시간은 작게.
 // 인스타그램처럼 입력칸 오른쪽 「게시」 한 번이면 바로 올라가고 창은 열린 채로 둔다(등록 → 완료 두 번 누르지 않게).

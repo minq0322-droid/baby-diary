@@ -1,4 +1,11 @@
-﻿import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import type { DataStore } from '../../data/DataStore';
 import type { Page, Stroke } from '../../data/types';
 import { downscalePhoto } from '../../lib/image';
@@ -9,6 +16,7 @@ import { useLook } from '../../lib/look';
 import { paintStroke } from './strokes';
 import { PhotoFrame } from './PhotoFrame';
 import { PhotoCarousel } from '../../components/PhotoCarousel';
+import { PhotoStrip } from './PhotoStrip';
 
 // 2026-12-01 (작가): 사진은 여러 장을 한 번에 고를 수 있다(인스타그램처럼 최대 10장).
 const MAX_PHOTOS_AT_ONCE = 10;
@@ -23,15 +31,21 @@ import {
   type View,
 } from './drawingView';
 
-export function DrawingArea({ page, store, editing, onChange, onError, onBusy, onDrawing }: {
+export type DrawingAreaHandle = {
+  pickPhoto: () => void;
+  startDrawing: () => void;
+};
+
+export const DrawingArea = forwardRef<DrawingAreaHandle, {
   page: Page;
   store: DataStore;
   editing: boolean;
+  compact?: boolean;
   onChange: (page: Page) => void;
   onError: (message: string) => void;
   onBusy: (busy: boolean) => void;
   onDrawing: (drawing: boolean) => void;
-}) {
+}>(({ page, store, editing, compact = false, onChange, onError, onBusy, onDrawing }, ref) => {
   const [drawing, setDrawing] = useState(false);
   const [stroking, setStroking] = useState(false);
   const [penWidth, setPenWidth] = useState<2 | 5>(2);
@@ -54,6 +68,15 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
   const base = useRef<HTMLCanvasElement>(null);
   const live = useRef<HTMLCanvasElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  useImperativeHandle(ref, () => ({
+    pickPhoto: () => {
+      if (editing && !uploading) file.current?.click();
+    },
+    startDrawing: () => {
+      if (editing) setDrawing(true);
+    },
+  }), [editing, uploading]);
   const tray = useRef<HTMLDivElement>(null);
   const active = useRef<{ id: number; stroke: Stroke }>();
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -109,6 +132,7 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
       // and measuring mid-animation left the canvas at a fraction of its real resolution.
       if (!box.current) return; // The observer can fire once after the page has left.
       const rect = { width: box.current.clientWidth, height: box.current.clientHeight };
+      if (!rect.width || !rect.height) return;
       const clamped = clampView(viewRef.current, rect.width, rect.height);
       if (clamped.x !== viewRef.current.x || clamped.y !== viewRef.current.y) {
         viewRef.current = clamped;
@@ -184,10 +208,24 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
     if (!pointers.current.size) setGesturing(false);
   };
   // 2026-12-01 (작가): 모던 화면은 사진을 테이프 모양으로 붙이지 않고 화면 폭 가득 넘겨 본다.
-  const carousel = look === 'modern' && page.photos.length > 0;
+  const collapsed = compact && !drawing;
+  // 그리는 동안에는 종이와 도구가 먼저 보이게 사진을 접는다.
+  const photosAside = drawing && editing;
+  const carousel = !collapsed && !photosAside && look === 'modern' && page.photos.length > 0;
   const hideCanvas = carousel && !page.drawing.length && !editing && !stroking;
   return (
     <div className={`art${drawing && editing ? ' drawing' : ''}${!stroking && !page.drawing.length && (carousel || !page.photos.length) ? ' empty' : ''}${carousel ? ' has-carousel' : ''}`}>
+      {collapsed && (
+        <PhotoStrip
+          page={page}
+          store={store}
+          uploading={uploading}
+          disabled={!editing || uploading}
+          onPhoto={() => file.current?.click()}
+          onDraw={() => setDrawing(true)}
+          onRemove={(id) => onChange({ ...latestPage.current, photos: latestPage.current.photos.filter((photo) => photo.id !== id) })}
+        />
+      )}
       {carousel && (
         <PhotoCarousel
           photos={page.photos}
@@ -196,12 +234,12 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
           onRemove={editing ? (id) => onChange({ ...latestPage.current, photos: latestPage.current.photos.filter((item) => item.id !== id) }) : undefined}
         />
       )}
-      {look === 'modern' && editing && !drawing && (
+      {!collapsed && look === 'modern' && editing && !drawing && (
         <button type="button" className="carousel-add" onClick={() => file.current?.click()}>
           ＋ 사진
         </button>
       )}
-      <div ref={box} className="art-box" hidden={hideCanvas}
+      <div ref={box} className="art-box" hidden={collapsed || hideCanvas}
         onWheel={(event) => {
           if (!editing || !drawing || !event.ctrlKey) return;
           event.preventDefault();
@@ -299,7 +337,7 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
                 if (editing) setDrawing(true);
               }
             }} />
-          {!carousel && page.photos.map(photo => (
+          {look !== 'modern' && page.photos.map(photo => (
             <PhotoFrame key={photo.id} store={store} photo={photo}
               editing={editing && drawing} cancelGesture={gesturing}
               onChange={next => onChange({
@@ -394,7 +432,7 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
               setDrawing(false);
               setPopover(undefined);
               setView(initialView);
-            }} className="draw-done" aria-label="그리기 끝 (저장은 아래 저장 단추)"><span>✓</span>그리기 끝</button>
+            }} className="draw-done" aria-label="그리기 끝"><span>✓</span>그리기 끝</button>
           </div>
         </div>
       )}
@@ -402,19 +440,33 @@ export function DrawingArea({ page, store, editing, onChange, onError, onBusy, o
         const chosen = [...(event.target.files ?? [])].slice(0, MAX_PHOTOS_AT_ONCE);
         event.target.value = '';
         if (!chosen.length) return;
+        if (!editing || uploading) return;
+        setUploading(true);
         onBusy(true);
         try {
-          // 고른 순서대로, 한꺼번에 올린다. 그림 테마에서는 겹치지 않게 조금씩 비껴 붙인다.
-          const uploaded = await Promise.allSettled(chosen.map(async photo => store.uploadPhoto(await downscalePhoto(photo))));
+          // 사진 축소는 한 장씩, 업로드는 겹쳐 진행하며 고른 순서를 유지한다.
+          const uploads: Promise<PromiseSettledResult<Awaited<ReturnType<typeof store.uploadPhoto>>>>[] = [];
+          for (const photo of chosen) {
+            try {
+              const scaled = await downscalePhoto(photo);
+              uploads.push(Promise.allSettled([store.uploadPhoto(scaled)]).then(([result]) => result));
+            } catch (reason) {
+              uploads.push(Promise.resolve({ status: 'rejected', reason }));
+            }
+          }
+          const uploaded = await Promise.all(uploads);
           const added = uploaded.flatMap((result, index) => result.status === 'fulfilled'
             ? [{ id: crypto.randomUUID(), src: result.value.src, x: Math.min(.36, .2 + index * .04), y: Math.min(.4, .12 + index * .05), w: .6, rotation: index % 2 ? 4 : -4 }]
             : []);
           if (mounted.current && added.length) onChange({ ...latestPage.current, photos: [...latestPage.current.photos, ...added] });
           if (mounted.current && added.length < chosen.length) onError(`사진 ${chosen.length - added.length}장을 올리지 못했어요. 다시 골라 주세요.`);
         } finally {
-          if (mounted.current) onBusy(false);
+          if (mounted.current) {
+            setUploading(false);
+            onBusy(false);
+          }
         }
       }} />
     </div>
   );
-}
+});

@@ -119,3 +119,10 @@ html[data-look='modern'][data-theme='dark'] {
   --paper-ink: #ececef;
   --modern-glass: rgba(38, 38, 43, 0.82);
 }
+
+/* 2026-12-23 (작가): 엄마 글·아빠 글 구분 색(글자용, 4.5:1 이상)과 하트. 색만 쓰지 않고 「엄마」「아빠」 글자와 함께. */
+:root { --mom-text: #B4476A; --dad-text: #3F62B3; --heart: #D6455D; }
+:root[data-theme='dark'] { --mom-text: #E39BB3; --dad-text: #8AA6E3; --heart: #F2899B; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { --mom-text: #E39BB3; --dad-text: #8AA6E3; --heart: #F2899B; }
+}
